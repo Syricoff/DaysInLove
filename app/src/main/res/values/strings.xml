@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">DaysInLove</string>
+    <string name="default_widget_title">Days Together</string>
+    <string name="widget_description">Displays the number of days since a special date</string>
+</resources>

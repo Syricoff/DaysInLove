@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget preview background with Material Design 3 large shape (28dp corner radius) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/colorPrimaryInverse" />
+    <!-- Material Design 3 large shape corner radius -->
+    <corners android:radius="20dp" />
+</shape>

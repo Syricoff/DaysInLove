@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget preview layout with Material Design 3 styling - 1x2 aspect ratio -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="150dp"
+    android:layout_height="225dp"
+    android:padding="8dp"
+    android:background="@drawable/widget_preview_background">
+
+    <!-- Inner container with inversePrimary background -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="12dp"
+        android:background="@drawable/widget_preview_on_background">
+
+        <!-- Title with primary color and Inter font -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/default_widget_title"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/inter"
+            android:textColor="@color/colorPrimary"
+            android:maxLines="1" />
+
+        <!-- Day count with primary color and Inter font -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="365"
+            android:textSize="64sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/inter"
+            android:textColor="@color/colorPrimary"
+            android:maxLines="1" />
+
+        <!-- Icon with primary tint -->
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:src="@drawable/ic_heart"
+            android:tint="@color/colorPrimary"
+            android:contentDescription="Icon" />
+
+    </LinearLayout>
+
+</FrameLayout>
