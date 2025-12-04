@@ -1,7 +1,9 @@
 package com.syricoff.daysinlove.widget
 
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
@@ -32,7 +34,20 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import android.content.Intent
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.AppWidgetId
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.color.ColorProviders
+import androidx.glance.material3.ColorProviders as Material3ColorProviders
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.glance.LocalContext
+import com.syricoff.daysinlove.MainActivity
+import com.syricoff.daysinlove.data.ColorSchemeType
 import com.syricoff.daysinlove.data.WidgetPreferences
+import com.syricoff.daysinlove.ui.theme.getStaticColorScheme
 import com.syricoff.daysinlove.util.DateUtils
 
 /**
@@ -41,7 +56,7 @@ import com.syricoff.daysinlove.util.DateUtils
  *
  * Supports:
  * - Dynamic colors on Android 12+ (uses system wallpaper colors)
- * - Fallback color scheme for older Android versions
+ * - Static color schemes (Blue, Green, Red, Purple)
  * - Light and dark theme adaptation
  */
 class DayCounterWidget : GlanceAppWidget() {
@@ -60,14 +75,45 @@ class DayCounterWidget : GlanceAppWidget() {
             SizeMode.Responsive(setOf(SMALL_SIZE, MEDIUM_SIZE, LARGE_SIZE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent {
-            // Use dynamic colors on Android 12+ (API 31+), fallback otherwise
-            GlanceTheme(
-                    colors =
-                        GlanceTheme
-                                .colors // Uses dynamic colors automatically on Android 12+
-            ) { WidgetContent() }
+                // Build an Intent that opens MainActivity and passes the widget id
+                val appWidgetId = (id as? AppWidgetId)?.appWidgetId ?: -1
+                val intent = Intent(context, MainActivity::class.java).apply {
+                        if (appWidgetId != -1) putExtra("widget_id", appWidgetId)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+
+                provideContent {
+                        val prefs = currentState<Preferences>()
+                        val config = WidgetPreferences.getConfig(prefs)
+
+                        // Use dynamic colors on Android 12+ (API 31+), fallback otherwise
+                        GlanceTheme(colors = getGlanceColorProviders(config.theme)) {
+                                WidgetContent(openIntent = intent)
+                        }
+                }
+    }
+}
+
+@Composable
+private fun getGlanceColorProviders(type: ColorSchemeType): ColorProviders {
+    val context = LocalContext.current
+    return if (type == ColorSchemeType.MONET) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Material3ColorProviders(
+                light = dynamicLightColorScheme(context),
+                dark = dynamicDarkColorScheme(context)
+            )
+        } else {
+            Material3ColorProviders(
+                light = getStaticColorScheme(type, false),
+                dark = getStaticColorScheme(type, true)
+            )
         }
+    } else {
+        Material3ColorProviders(
+            light = getStaticColorScheme(type, false),
+            dark = getStaticColorScheme(type, true)
+        )
     }
 }
 
@@ -77,27 +123,31 @@ class DayCounterWidget : GlanceAppWidget() {
  *
  * Uses Material Design 3 guidelines:
  * - 28dp corner radius for widget background (consistent with MD3 large shape)
- * - Dynamic colors from GlanceTheme
+ * - Dynamic colors from GlanceTheme or static color schemes
  * - Semi-transparent primary overlay
  * - Icon and day count displayed prominently
+ * - Color scheme support for personalization
  */
 @Composable
-private fun WidgetContent() {
-    val size = LocalSize.current
-    val prefs = currentState<Preferences>()
+private fun WidgetContent(openIntent: Intent) {
+        val size = LocalSize.current
+        val prefs = currentState<Preferences>()
 
-    // Read widget configuration using WidgetPreferences
-    val config = WidgetPreferences.getConfig(prefs)
+        // Read widget configuration using WidgetPreferences
+        val config = WidgetPreferences.getConfig(prefs)
 
-    // Calculate day count
-    val dayCount = DateUtils.daysBetween(config.startDateMillis)
+        // Calculate day count
+        val dayCount = DateUtils.daysBetween(config.startDateMillis)
 
-    WidgetLayout(
-            title = config.title,
-            dayCount = dayCount,
-            iconResId = config.icon.resId,
-            widgetWidth = size.width,
-    )
+        val action = actionStartActivity(openIntent)
+
+        WidgetLayout(
+                        title = config.title,
+                        dayCount = dayCount,
+                        iconResId = config.icon.resId,
+                        widgetWidth = size.width,
+                        modifier = GlanceModifier.clickable(action)
+        )
 }
 
 /**
@@ -129,6 +179,9 @@ fun WidgetLayout(
     
     // Calculate proportional padding to compensate for font metrics
     val dayCountSpacing = WidgetSizing.getCompactSpacingForFontSize(fontSize)
+    
+    // Use dynamic Material Design 3 colors from system theme
+    val contentColor = GlanceTheme.colors.primary
 
     // Outer box with surface background
     Box(
@@ -157,7 +210,7 @@ fun WidgetLayout(
                         text = title,
                         style =
                                 TextStyle(
-                                        color = GlanceTheme.colors.primary,
+                                        color = contentColor,
                                         fontSize = titleFontSize,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily("inter"),
@@ -174,7 +227,7 @@ fun WidgetLayout(
                         text = dayCount.toString(),
                         style =
                                 TextStyle(
-                                        color = GlanceTheme.colors.primary,
+                                        color = contentColor,
                                         fontSize = fontSize,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily("inter"),
@@ -192,7 +245,7 @@ fun WidgetLayout(
                         provider = ImageProvider(iconResId),
                         contentDescription = "Icon",
                         modifier = GlanceModifier.size(iconSize),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                        colorFilter = ColorFilter.tint(contentColor),
                         contentScale = ContentScale.Fit
                 )
             }

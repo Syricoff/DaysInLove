@@ -36,6 +36,7 @@ object WidgetPreferences {
     private val KEY_TITLE = stringPreferencesKey("title")
     private val KEY_START_DATE = longPreferencesKey("start_date")
     private val KEY_ICON = intPreferencesKey("icon")
+    private val KEY_THEME = stringPreferencesKey("theme")
     
     // Default values
     const val DEFAULT_TITLE = "Day`s In Love"
@@ -46,7 +47,8 @@ object WidgetPreferences {
     data class WidgetConfig(
         val title: String = DEFAULT_TITLE,
         val startDateMillis: Long = System.currentTimeMillis(),
-        val icon: WidgetIcon = WidgetIcon.HEART
+        val icon: WidgetIcon = WidgetIcon.HEART,
+        val theme: ColorSchemeType = ColorSchemeType.MONET
     )
     
     /**
@@ -64,7 +66,12 @@ object WidgetPreferences {
             WidgetConfig(
                 title = prefs[KEY_TITLE] ?: DEFAULT_TITLE,
                 startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
-                icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0)
+                icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
+                theme = try {
+                    ColorSchemeType.valueOf(prefs[KEY_THEME] ?: ColorSchemeType.MONET.name)
+                } catch (e: Exception) {
+                    ColorSchemeType.MONET
+                }
             )
         } catch (e: Exception) {
             // Return defaults if state doesn't exist yet
@@ -85,6 +92,7 @@ object WidgetPreferences {
             prefs[KEY_TITLE] = config.title
             prefs[KEY_START_DATE] = config.startDateMillis
             prefs[KEY_ICON] = config.icon.ordinal
+            prefs[KEY_THEME] = config.theme.name
         }
     }
     
@@ -102,7 +110,12 @@ object WidgetPreferences {
             WidgetConfig(
                 title = prefs[KEY_TITLE] ?: DEFAULT_TITLE,
                 startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
-                icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0)
+                icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
+                theme = try {
+                    ColorSchemeType.valueOf(prefs[KEY_THEME] ?: ColorSchemeType.MONET.name)
+                } catch (e: Exception) {
+                    ColorSchemeType.MONET
+                }
             )
         } catch (e: Exception) {
             WidgetConfig()
@@ -116,7 +129,12 @@ object WidgetPreferences {
         return WidgetConfig(
             title = prefs[KEY_TITLE] ?: DEFAULT_TITLE,
             startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
-            icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0)
+            icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
+            theme = try {
+                ColorSchemeType.valueOf(prefs[KEY_THEME] ?: ColorSchemeType.MONET.name)
+            } catch (e: Exception) {
+                ColorSchemeType.MONET
+            }
         )
     }
     
