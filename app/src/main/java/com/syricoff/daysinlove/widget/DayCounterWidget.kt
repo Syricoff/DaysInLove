@@ -29,6 +29,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -62,17 +63,20 @@ import com.syricoff.daysinlove.util.DateUtils
 class DayCounterWidget : GlanceAppWidget() {
 
     companion object {
-        // Size breakpoints for responsive layout
-        private val SMALL_SIZE = DpSize(120.dp, 72.dp)
-        private val MEDIUM_SIZE = DpSize(180.dp, 100.dp)
-        private val LARGE_SIZE = DpSize(250.dp, 140.dp)
+        // Size breakpoints for responsive layout (2x2 default)
+        private val SMALL_SIZE = DpSize(146.dp, 146.dp)
+        private val MEDIUM_SIZE = DpSize(219.dp, 219.dp)
+        private val LARGE_SIZE = DpSize(292.dp, 292.dp)
 
         // Material Design 3 corner radius for widgets
         val WIDGET_CORNER_RADIUS = 26.dp
     }
 
-    override val sizeMode: SizeMode =
-            SizeMode.Responsive(setOf(SMALL_SIZE, MEDIUM_SIZE, LARGE_SIZE))
+    // Use Exact size mode for better compatibility across all devices
+    override val sizeMode: SizeMode = SizeMode.Exact
+
+    // Use PreferencesGlanceStateDefinition for proper state management
+    override val stateDefinition = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
                 // Build an Intent that opens MainActivity and passes the widget id
