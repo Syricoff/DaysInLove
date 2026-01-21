@@ -4,7 +4,8 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -277,67 +278,67 @@ private val DarkPurpleScheme = darkColorScheme(
     inversePrimary = Color(0xFF6750A4)
 )
 
-// Pink Color Schemes
+// Pink Color Schemes (soft pink / rose tones)
 private val LightPinkScheme = lightColorScheme(
-    primary = Color(0xFFB90063),
+    primary = Color(0xFFD8628E),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFD9E2),
-    onPrimaryContainer = Color(0xFF3E001D),
-    secondary = Color(0xFF74565F),
+    primaryContainer = Color(0xFFFFD9E8),
+    onPrimaryContainer = Color(0xFF3D0023),
+    secondary = Color(0xFF9C6B7C),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFD9E2),
-    onSecondaryContainer = Color(0xFF2B151C),
-    tertiary = Color(0xFF7C5635),
+    secondaryContainer = Color(0xFFFFD9E8),
+    onSecondaryContainer = Color(0xFF3D1D2A),
+    tertiary = Color(0xFF7D6B5C),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFDCC2),
-    onTertiaryContainer = Color(0xFF2E1500),
+    tertiaryContainer = Color(0xFFFFE0CF),
+    onTertiaryContainer = Color(0xFF2E1B0F),
     error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFFFFBFF),
-    onBackground = Color(0xFF201A1B),
-    surface = Color(0xFFFFFBFF),
-    onSurface = Color(0xFF201A1B),
-    surfaceVariant = Color(0xFFF2DDE2),
-    onSurfaceVariant = Color(0xFF514347),
-    outline = Color(0xFF837377),
-    outlineVariant = Color(0xFFD5C2C6),
+    background = Color(0xFFFFF8F9),
+    onBackground = Color(0xFF22191C),
+    surface = Color(0xFFFFF8F9),
+    onSurface = Color(0xFF22191C),
+    surfaceVariant = Color(0xFFF6DEE5),
+    onSurfaceVariant = Color(0xFF544349),
+    outline = Color(0xFF867379),
+    outlineVariant = Color(0xFFD9C2C9),
     scrim = Color(0xFF000000),
-    inverseSurface = Color(0xFF352F30),
-    inverseOnSurface = Color(0xFFFAEEEF),
-    inversePrimary = Color(0xFFFFB1C8)
+    inverseSurface = Color(0xFF382E31),
+    inverseOnSurface = Color(0xFFFCEEF0),
+    inversePrimary = Color(0xFFFFB0CB)
 )
 
 private val DarkPinkScheme = darkColorScheme(
-    primary = Color(0xFFFFB1C8),
-    onPrimary = Color(0xFF650033),
-    primaryContainer = Color(0xFF8E004A),
-    onPrimaryContainer = Color(0xFFFFD9E2),
-    secondary = Color(0xFFE3BDC6),
-    onSecondary = Color(0xFF422931),
-    secondaryContainer = Color(0xFF5B3F47),
-    onSecondaryContainer = Color(0xFFFFD9E2),
-    tertiary = Color(0xFFEFBD94),
-    onTertiary = Color(0xFF48290C),
-    tertiaryContainer = Color(0xFF623F20),
-    onTertiaryContainer = Color(0xFFFFDCC2),
+    primary = Color(0xFFFFB0CB),
+    onPrimary = Color(0xFF5D1039),
+    primaryContainer = Color(0xFF7B2950),
+    onPrimaryContainer = Color(0xFFFFD9E8),
+    secondary = Color(0xFFEBB8C9),
+    onSecondary = Color(0xFF4A2535),
+    secondaryContainer = Color(0xFF643B4B),
+    onSecondaryContainer = Color(0xFFFFD9E8),
+    tertiary = Color(0xFFE8C5B4),
+    onTertiary = Color(0xFF453426),
+    tertiaryContainer = Color(0xFF5D4A3C),
+    onTertiaryContainer = Color(0xFFFFE0CF),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF201A1B),
-    onBackground = Color(0xFFEBE0E1),
-    surface = Color(0xFF201A1B),
-    onSurface = Color(0xFFEBE0E1),
-    surfaceVariant = Color(0xFF514347),
-    onSurfaceVariant = Color(0xFFD5C2C6),
-    outline = Color(0xFF9E8C90),
-    outlineVariant = Color(0xFF514347),
+    background = Color(0xFF1A1114),
+    onBackground = Color(0xFFF0DEE2),
+    surface = Color(0xFF1A1114),
+    onSurface = Color(0xFFF0DEE2),
+    surfaceVariant = Color(0xFF544349),
+    onSurfaceVariant = Color(0xFFD9C2C9),
+    outline = Color(0xFFA18C93),
+    outlineVariant = Color(0xFF544349),
     scrim = Color(0xFF000000),
-    inverseSurface = Color(0xFFEBE0E1),
-    inverseOnSurface = Color(0xFF352F30),
-    inversePrimary = Color(0xFFB90063)
+    inverseSurface = Color(0xFFF0DEE2),
+    inverseOnSurface = Color(0xFF382E31),
+    inversePrimary = Color(0xFFD8628E)
 )
 
 /**
@@ -419,6 +420,7 @@ fun DaysInLoveTheme(
     )
 }
 
+
 /**
  * Animates color scheme transitions for smooth theme and color changes
  * Requirement 10.2: Smooth transitions for theme and color changes
@@ -428,46 +430,48 @@ fun DaysInLoveTheme(
  */
 @Composable
 private fun animateColorScheme(targetScheme: ColorScheme): ColorScheme {
+    val transition = updateTransition(targetScheme, label = "colorScheme")
+    
     val animationSpec = spring<Color>(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
+        stiffness = Spring.StiffnessMedium
     )
     
-    val primary by animateColorAsState(targetScheme.primary, animationSpec, label = "primary")
-    val onPrimary by animateColorAsState(targetScheme.onPrimary, animationSpec, label = "onPrimary")
-    val primaryContainer by animateColorAsState(targetScheme.primaryContainer, animationSpec, label = "primaryContainer")
-    val onPrimaryContainer by animateColorAsState(targetScheme.onPrimaryContainer, animationSpec, label = "onPrimaryContainer")
-    val secondary by animateColorAsState(targetScheme.secondary, animationSpec, label = "secondary")
-    val onSecondary by animateColorAsState(targetScheme.onSecondary, animationSpec, label = "onSecondary")
-    val secondaryContainer by animateColorAsState(targetScheme.secondaryContainer, animationSpec, label = "secondaryContainer")
-    val onSecondaryContainer by animateColorAsState(targetScheme.onSecondaryContainer, animationSpec, label = "onSecondaryContainer")
-    val tertiary by animateColorAsState(targetScheme.tertiary, animationSpec, label = "tertiary")
-    val onTertiary by animateColorAsState(targetScheme.onTertiary, animationSpec, label = "onTertiary")
-    val tertiaryContainer by animateColorAsState(targetScheme.tertiaryContainer, animationSpec, label = "tertiaryContainer")
-    val onTertiaryContainer by animateColorAsState(targetScheme.onTertiaryContainer, animationSpec, label = "onTertiaryContainer")
-    val error by animateColorAsState(targetScheme.error, animationSpec, label = "error")
-    val onError by animateColorAsState(targetScheme.onError, animationSpec, label = "onError")
-    val errorContainer by animateColorAsState(targetScheme.errorContainer, animationSpec, label = "errorContainer")
-    val onErrorContainer by animateColorAsState(targetScheme.onErrorContainer, animationSpec, label = "onErrorContainer")
-    val background by animateColorAsState(targetScheme.background, animationSpec, label = "background")
-    val onBackground by animateColorAsState(targetScheme.onBackground, animationSpec, label = "onBackground")
-    val surface by animateColorAsState(targetScheme.surface, animationSpec, label = "surface")
-    val onSurface by animateColorAsState(targetScheme.onSurface, animationSpec, label = "onSurface")
-    val surfaceVariant by animateColorAsState(targetScheme.surfaceVariant, animationSpec, label = "surfaceVariant")
-    val onSurfaceVariant by animateColorAsState(targetScheme.onSurfaceVariant, animationSpec, label = "onSurfaceVariant")
-    val outline by animateColorAsState(targetScheme.outline, animationSpec, label = "outline")
-    val outlineVariant by animateColorAsState(targetScheme.outlineVariant, animationSpec, label = "outlineVariant")
-    val scrim by animateColorAsState(targetScheme.scrim, animationSpec, label = "scrim")
-    val inverseSurface by animateColorAsState(targetScheme.inverseSurface, animationSpec, label = "inverseSurface")
-    val inverseOnSurface by animateColorAsState(targetScheme.inverseOnSurface, animationSpec, label = "inverseOnSurface")
-    val inversePrimary by animateColorAsState(targetScheme.inversePrimary, animationSpec, label = "inversePrimary")
-    val surfaceBright by animateColorAsState(targetScheme.surfaceBright, animationSpec, label = "surfaceBright")
-    val surfaceDim by animateColorAsState(targetScheme.surfaceDim, animationSpec, label = "surfaceDim")
-    val surfaceContainer by animateColorAsState(targetScheme.surfaceContainer, animationSpec, label = "surfaceContainer")
-    val surfaceContainerHigh by animateColorAsState(targetScheme.surfaceContainerHigh, animationSpec, label = "surfaceContainerHigh")
-    val surfaceContainerHighest by animateColorAsState(targetScheme.surfaceContainerHighest, animationSpec, label = "surfaceContainerHighest")
-    val surfaceContainerLow by animateColorAsState(targetScheme.surfaceContainerLow, animationSpec, label = "surfaceContainerLow")
-    val surfaceContainerLowest by animateColorAsState(targetScheme.surfaceContainerLowest, animationSpec, label = "surfaceContainerLowest")
+    val primary by transition.animateColor(transitionSpec = { animationSpec }, label = "primary") { it.primary }
+    val onPrimary by transition.animateColor(transitionSpec = { animationSpec }, label = "onPrimary") { it.onPrimary }
+    val primaryContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "primaryContainer") { it.primaryContainer }
+    val onPrimaryContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "onPrimaryContainer") { it.onPrimaryContainer }
+    val secondary by transition.animateColor(transitionSpec = { animationSpec }, label = "secondary") { it.secondary }
+    val onSecondary by transition.animateColor(transitionSpec = { animationSpec }, label = "onSecondary") { it.onSecondary }
+    val secondaryContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "secondaryContainer") { it.secondaryContainer }
+    val onSecondaryContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "onSecondaryContainer") { it.onSecondaryContainer }
+    val tertiary by transition.animateColor(transitionSpec = { animationSpec }, label = "tertiary") { it.tertiary }
+    val onTertiary by transition.animateColor(transitionSpec = { animationSpec }, label = "onTertiary") { it.onTertiary }
+    val tertiaryContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "tertiaryContainer") { it.tertiaryContainer }
+    val onTertiaryContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "onTertiaryContainer") { it.onTertiaryContainer }
+    val error by transition.animateColor(transitionSpec = { animationSpec }, label = "error") { it.error }
+    val onError by transition.animateColor(transitionSpec = { animationSpec }, label = "onError") { it.onError }
+    val errorContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "errorContainer") { it.errorContainer }
+    val onErrorContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "onErrorContainer") { it.onErrorContainer }
+    val background by transition.animateColor(transitionSpec = { animationSpec }, label = "background") { it.background }
+    val onBackground by transition.animateColor(transitionSpec = { animationSpec }, label = "onBackground") { it.onBackground }
+    val surface by transition.animateColor(transitionSpec = { animationSpec }, label = "surface") { it.surface }
+    val onSurface by transition.animateColor(transitionSpec = { animationSpec }, label = "onSurface") { it.onSurface }
+    val surfaceVariant by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceVariant") { it.surfaceVariant }
+    val onSurfaceVariant by transition.animateColor(transitionSpec = { animationSpec }, label = "onSurfaceVariant") { it.onSurfaceVariant }
+    val outline by transition.animateColor(transitionSpec = { animationSpec }, label = "outline") { it.outline }
+    val outlineVariant by transition.animateColor(transitionSpec = { animationSpec }, label = "outlineVariant") { it.outlineVariant }
+    val scrim by transition.animateColor(transitionSpec = { animationSpec }, label = "scrim") { it.scrim }
+    val inverseSurface by transition.animateColor(transitionSpec = { animationSpec }, label = "inverseSurface") { it.inverseSurface }
+    val inverseOnSurface by transition.animateColor(transitionSpec = { animationSpec }, label = "inverseOnSurface") { it.inverseOnSurface }
+    val inversePrimary by transition.animateColor(transitionSpec = { animationSpec }, label = "inversePrimary") { it.inversePrimary }
+    val surfaceBright by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceBright") { it.surfaceBright }
+    val surfaceDim by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceDim") { it.surfaceDim }
+    val surfaceContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceContainer") { it.surfaceContainer }
+    val surfaceContainerHigh by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceContainerHigh") { it.surfaceContainerHigh }
+    val surfaceContainerHighest by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceContainerHighest") { it.surfaceContainerHighest }
+    val surfaceContainerLow by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceContainerLow") { it.surfaceContainerLow }
+    val surfaceContainerLowest by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceContainerLowest") { it.surfaceContainerLowest }
     
     return ColorScheme(
         primary = primary,

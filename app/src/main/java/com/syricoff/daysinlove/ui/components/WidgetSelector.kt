@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.domain.models.WidgetInfo
 
 @Composable
@@ -26,7 +28,7 @@ fun WidgetSelector(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = "Your Memories",
+            text = stringResource(R.string.your_memories),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
@@ -36,32 +38,12 @@ fun WidgetSelector(
             contentPadding = PaddingValues(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            itemsIndexed(widgets) { index, widget ->
-                var isVisible by remember { mutableStateOf(false) }
-                
-                LaunchedEffect(Unit) {
-                    kotlinx.coroutines.delay(index * 50L)
-                    isVisible = true
-                }
-                
-                AnimatedVisibility(
-                    visible = isVisible,
-                    enter = fadeIn(
-                        animationSpec = tween(300)
-                    ) + slideInVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
-                        ),
-                        initialOffsetY = { it / 2 }
-                    )
-                ) {
-                    WidgetListItem(
-                        widget = widget,
-                        isSelected = widget.widgetId == selectedWidget?.widgetId,
-                        onClick = { onWidgetSelected(widget) }
-                    )
-                }
+            itemsIndexed(widgets, key = { _, widget -> widget.widgetId }) { _, widget ->
+                WidgetListItem(
+                    widget = widget,
+                    isSelected = widget.widgetId == selectedWidget?.widgetId,
+                    onClick = { onWidgetSelected(widget) }
+                )
             }
         }
     }

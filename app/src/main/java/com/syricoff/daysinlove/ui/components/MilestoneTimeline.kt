@@ -1,19 +1,14 @@
 package com.syricoff.daysinlove.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.domain.models.WidgetInfo
 import com.syricoff.daysinlove.util.MilestoneCalculator
 
@@ -22,6 +17,8 @@ fun MilestoneTimeline(widget: WidgetInfo) {
     val milestones = remember(widget.startDateMillis) {
         MilestoneCalculator.getRelevantMilestones(widget.startDateMillis)
     }
+    
+    val currentTimeMillis = remember { System.currentTimeMillis() }
     
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -43,77 +40,31 @@ fun MilestoneTimeline(widget: WidgetInfo) {
                 .padding(24.dp)
         ) {
             Text(
-                text = "Milestones",
+                text = stringResource(R.string.milestones_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 24.dp)
             )
             
-            var milestoneIndex = 0
-            
             milestones.lastPast?.let { milestone ->
-                var isVisible by remember { mutableStateOf(false) }
-                
-                LaunchedEffect(Unit) {
-                    kotlinx.coroutines.delay(milestoneIndex * 100L)
-                    isVisible = true
-                }
-                
-                AnimatedVisibility(
-                    visible = isVisible,
-                    enter = fadeIn(
-                        animationSpec = tween(400)
-                    ) + slideInVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        initialOffsetY = { -it / 3 }
-                    )
-                ) {
-                    MilestoneCard(
-                        milestone = milestone,
-                        isPast = true,
-                        currentTimeMillis = System.currentTimeMillis()
-                    )
-                }
-                
+                MilestoneCard(
+                    milestone = milestone,
+                    isPast = true,
+                    currentTimeMillis = currentTimeMillis
+                )
                 Spacer(modifier = Modifier.height(16.dp))
-                milestoneIndex++
             }
             
             milestones.upcoming.forEachIndexed { index, milestone ->
-                var isVisible by remember { mutableStateOf(false) }
-                
-                LaunchedEffect(Unit) {
-                    kotlinx.coroutines.delay(milestoneIndex * 100L)
-                    isVisible = true
-                }
-                
-                AnimatedVisibility(
-                    visible = isVisible,
-                    enter = fadeIn(
-                        animationSpec = tween(400)
-                    ) + slideInVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        initialOffsetY = { -it / 3 }
-                    )
-                ) {
-                    MilestoneCard(
-                        milestone = milestone,
-                        isPast = false,
-                        currentTimeMillis = System.currentTimeMillis()
-                    )
-                }
+                MilestoneCard(
+                    milestone = milestone,
+                    isPast = false,
+                    currentTimeMillis = currentTimeMillis
+                )
                 
                 if (index < milestones.upcoming.size - 1) {
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-                
-                milestoneIndex++
             }
             
             if (milestones.lastPast == null && milestones.upcoming.isEmpty()) {
@@ -122,7 +73,7 @@ fun MilestoneTimeline(widget: WidgetInfo) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No milestones to display",
+                        text = stringResource(R.string.no_milestones),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

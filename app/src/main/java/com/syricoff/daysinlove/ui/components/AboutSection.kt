@@ -30,7 +30,7 @@ fun AboutSection() {
             )
             
             Text(
-                text = "Version ${getVersionName(context)}",
+                text = context.getString(R.string.about_version, getVersionName(context)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -45,7 +45,7 @@ fun AboutSection() {
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "Developer",
+                text = context.getString(R.string.about_developer),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -67,7 +67,7 @@ fun AboutSection() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Open Source Licenses",
+                text = context.getString(R.string.about_licenses),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -63,9 +63,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.compose.runtime.collectAsState
+import com.syricoff.daysinlove.data.AppPreferences
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.data.AppTheme
 import com.syricoff.daysinlove.data.ColorSchemeType
 import com.syricoff.daysinlove.data.ThemeMode
@@ -105,8 +109,13 @@ class ConfigActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            DaysInLoveTheme {
-                ConfigScreen(
+            // Use app theme from preferences
+            val appPreferences = remember { AppPreferences(this) }
+            val themeState by appPreferences.themeFlow.collectAsState(initial = null)
+            
+            themeState?.let { theme ->
+                DaysInLoveTheme(appTheme = theme) {
+                    ConfigScreen(
                         appWidgetId = appWidgetId,
                         onSave = { widgetId ->
                             setResult(
@@ -121,7 +130,8 @@ class ConfigActivity : ComponentActivity() {
                             setResult(RESULT_CANCELED)
                             finish()
                         }
-                )
+                    )
+                }
             }
         }
     }
@@ -162,7 +172,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
         isLoading = false
     }
 
-    Scaffold(topBar = { AppHeader(title = "Configure Widget") }) { paddingValues ->
+    Scaffold(topBar = { AppHeader(title = stringResource(R.string.configure_widget_title)) }) { paddingValues ->
         Surface(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             if (isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -202,12 +212,12 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                             title = it
                             titleError = it.isBlank()
                         },
-                        label = { Text("Title") },
-                        placeholder = { Text("Enter widget title") },
+                        label = { Text(stringResource(R.string.config_title_label)) },
+                        placeholder = { Text(stringResource(R.string.config_title_placeholder)) },
                         isError = titleError,
                         supportingText =
                                 if (titleError) {
-                                    { Text("Title cannot be empty") }
+                                    { Text(stringResource(R.string.config_title_error)) }
                                 } else null,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -216,7 +226,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                 // Date picker button with current date display - Requirement 3.1
                 Column {
                     Text(
-                            text = "Start Date",
+                            text = stringResource(R.string.config_start_date),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -230,7 +240,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                 // Icon selector
                 Column {
                     Text(
-                            text = "Icon",
+                            text = stringResource(R.string.config_icon),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -252,7 +262,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                 // Theme selector
                 Column {
                     Text(
-                        text = "Theme",
+                        text = stringResource(R.string.config_theme),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -279,7 +289,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onCancel) { Text("Cancel") }
+                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                             onClick = {
@@ -303,7 +313,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                                 }
                             },
                             enabled = !isLoading
-                    ) { Text("Save") }
+                    ) { Text(stringResource(R.string.save)) }
                 }
             }
             }
@@ -323,14 +333,14 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                                 datePickerState.selectedDateMillis?.let { selectedDateMillis = it }
                                 showDatePicker = false
                             }
-                    ) { Text("OK") }
+                    ) { Text(stringResource(R.string.ok_button)) }
                 },
                 dismissButton = {
                     TextButton(
                         onClick = { 
                             showDatePicker = false 
                             }
-                    ) { Text("Cancel") }
+                    ) { Text(stringResource(R.string.cancel)) }
                 }
         ) { DatePicker(state = datePickerState) }
     }
@@ -358,7 +368,13 @@ private fun IconSelectionCard(icon: WidgetIcon, isSelected: Boolean, onClick: ()
         ) {
             Icon(
                     painter = painterResource(id = icon.resId),
-                    contentDescription = icon.displayName,
+                    contentDescription = stringResource(when(icon) {
+                        WidgetIcon.HEART -> R.string.icon_heart
+                        WidgetIcon.RING -> R.string.icon_ring
+                        WidgetIcon.INFINITY -> R.string.icon_infinity
+                        WidgetIcon.STAR -> R.string.icon_star
+                        WidgetIcon.CAKE -> R.string.icon_cake
+                    }),
                     modifier = Modifier.size(32.dp),
                     tint =
                             if (isSelected) MaterialTheme.colorScheme.primary
@@ -384,7 +400,7 @@ private fun SmallColorSchemeItem(
         ColorSchemeType.GREEN -> Triple(Color(0xFF006E1C), Color(0xFF526350), Color(0xFF39656B))
         ColorSchemeType.RED -> Triple(Color(0xFFBF0031), Color(0xFF775656), Color(0xFF755A2F))
         ColorSchemeType.PURPLE -> Triple(Color(0xFF6750A4), Color(0xFF625B71), Color(0xFF7D5260))
-        ColorSchemeType.PINK -> Triple(Color(0xFFB90063), Color(0xFF74565F), Color(0xFF7C5635))
+        ColorSchemeType.PINK -> Triple(Color(0xFFD8628E), Color(0xFF9C6B7C), Color(0xFF7D6B5C))
     }
 
     Column(
@@ -454,7 +470,14 @@ private fun SmallColorSchemeItem(
         Spacer(modifier = Modifier.height(4.dp))
         
         Text(
-            text = theme.displayName,
+            text = stringResource(when(theme) {
+                ColorSchemeType.MONET -> R.string.color_monet
+                ColorSchemeType.BLUE -> R.string.color_blue
+                ColorSchemeType.GREEN -> R.string.color_green
+                ColorSchemeType.RED -> R.string.color_red
+                ColorSchemeType.PURPLE -> R.string.color_purple
+                ColorSchemeType.PINK -> R.string.color_pink
+            }),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

@@ -3,11 +3,14 @@ package com.syricoff.daysinlove.ui.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.data.WidgetRepository
 import com.syricoff.daysinlove.domain.models.WidgetInfo
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /**
@@ -16,7 +19,8 @@ import kotlinx.coroutines.launch
  */
 class HomeViewModel(context: Context) : ViewModel() {
     
-    private val widgetRepository = WidgetRepository(context)
+    private val appContext = context.applicationContext
+    private val widgetRepository = WidgetRepository(appContext)
     
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -24,15 +28,24 @@ class HomeViewModel(context: Context) : ViewModel() {
     private val _selectedWidget = MutableStateFlow<WidgetInfo?>(null)
     val selectedWidget: StateFlow<WidgetInfo?> = _selectedWidget.asStateFlow()
     
+    // Track active loading job to prevent accumulation
+    private var loadJob: Job? = null
+    private var selectByIdJob: Job? = null
+    
     init {
         loadWidgets()
     }
     
     fun loadWidgets() {
-        viewModelScope.launch {
+        // Cancel any previous load job to prevent accumulation
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = HomeUiState.Loading
-            try {
-                widgetRepository.getAllWidgets().collect { widgets ->
+            widgetRepository.getAllWidgets()
+                .catch { e ->appContext.getString(R.string.error_unknown)
+                    _uiState.value = HomeUiState.Error(e.message ?: "Unknown error")
+                }
+                .collect { widgets ->
                     if (widgets.isEmpty()) {
                         _uiState.value = HomeUiState.Empty
                     } else {
@@ -43,9 +56,6 @@ class HomeViewModel(context: Context) : ViewModel() {
                         }
                     }
                 }
-            } catch (e: Exception) {
-                _uiState.value = HomeUiState.Error(e.message ?: "Unknown error")
-            }
         }
     }
     
@@ -61,16 +71,19 @@ class HomeViewModel(context: Context) : ViewModel() {
                 _selectedWidget.value = widget
             }
         } else {
-            // If widgets are not loaded yet, we might need to store the pending ID
-            // For now, let's just try to load and select
-             viewModelScope.launch {
-                widgetRepository.getAllWidgets().collect { widgets ->
-                    val widget = widgets.find { it.widgetId == widgetId }
-                    if (widget != null) {
-                        _selectedWidget.value = widget
+            // If widgets are not loaded yet, load and select
+            selectByIdJob?.cancel()
+            selectByIdJob = viewModelScope.launch {
+                widgetRepository.getAllWidgets()
+                    .catch { /* ignore errors */ }
+                    .collect { widgets ->
+                        val widget = widgets.find { it.widgetId == widgetId }
+                        if (widget != null) {
+                            _selectedWidget.value = widget
+                            selectByIdJob?.cancel() // Stop after finding
+                        }
                     }
-                }
-             }
+            }
         }
     }
     

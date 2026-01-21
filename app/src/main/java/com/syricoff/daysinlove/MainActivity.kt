@@ -4,17 +4,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.EaseIn
-import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -23,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -31,6 +35,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.syricoff.daysinlove.data.AppPreferences
 import com.syricoff.daysinlove.data.AppTheme
+import com.syricoff.daysinlove.ui.screens.CalendarScreen
 import com.syricoff.daysinlove.ui.screens.HomeScreen
 import com.syricoff.daysinlove.ui.screens.SettingsScreen
 import com.syricoff.daysinlove.ui.theme.DaysInLoveTheme
@@ -46,12 +51,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Initialize AppPreferences for theme state management
             val appPreferences = remember { AppPreferences(this) }
-            val themeState by appPreferences.themeFlow.collectAsState(initial = AppTheme.default())
+            // Use null as initial to prevent theme flash - wait for actual preferences to load
+            val themeState by appPreferences.themeFlow.collectAsState(initial = null)
 
-            // Apply theme with reactive updates
-            DaysInLoveTheme(appTheme = themeState) {
-                val widgetId = intent?.getIntExtra("widget_id", -1)?.takeIf { it != -1 }
-                MainNavigation(appPreferences = appPreferences, initialWidgetId = widgetId)
+            // Only show content after theme is loaded to prevent flash
+            themeState?.let { theme ->
+                // Apply theme with reactive updates
+                DaysInLoveTheme(appTheme = theme) {
+                    val widgetId = intent?.getIntExtra("widget_id", -1)?.takeIf { it != -1 }
+                    MainNavigation(appPreferences = appPreferences, initialWidgetId = widgetId)
+                }
             }
         }
     }
@@ -74,11 +83,16 @@ fun MainNavigation(
             modifier = Modifier.fillMaxSize(),
             navigationSuiteItems = {
                 // Home navigation item
+                val isHomeSelected = currentDestination?.hierarchy?.any { it.route == "home" } == true
                 item(
-                        icon = { Icon(Icons.Filled.Home, contentDescription = "Home") },
-                        label = { Text("Home") },
-                        selected =
-                                currentDestination?.hierarchy?.any { it.route == "home" } == true,
+                        icon = { 
+                            Icon(
+                                if (isHomeSelected) Icons.Filled.Home else Icons.Outlined.Home,
+                                contentDescription = stringResource(R.string.nav_home)
+                            )
+                        },
+                        label = { Text(stringResource(R.string.nav_home)) },
+                        selected = isHomeSelected,
                         onClick = {
                             // Navigate to home with proper back stack management - Requirement 1.2
                             navController.navigate("home") {
@@ -96,13 +110,39 @@ fun MainNavigation(
                         }
                 )
 
-                // Settings navigation item
+                // Calendar navigation item
+                val isCalendarSelected = currentDestination?.hierarchy?.any { it.route == "calendar" } == true
                 item(
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = "Settings") },
-                        label = { Text("Settings") },
-                        selected =
-                                currentDestination?.hierarchy?.any { it.route == "settings" } ==
-                                        true,
+                        icon = {
+                            Icon(
+                                if (isCalendarSelected) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth,
+                                contentDescription = stringResource(R.string.nav_calendar)
+                            )
+                        },
+                        label = { Text(stringResource(R.string.nav_calendar)) },
+                        selected = isCalendarSelected,
+                        onClick = {
+                            navController.navigate("calendar") {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                )
+
+                // Settings navigation item
+                val isSettingsSelected = currentDestination?.hierarchy?.any { it.route == "settings" } == true
+                item(
+                        icon = {
+                            Icon(
+                                if (isSettingsSelected) Icons.Filled.Settings else Icons.Outlined.Settings,
+                                contentDescription = stringResource(R.string.nav_settings)
+                            )
+                        },
+                        label = { Text(stringResource(R.string.nav_settings)) },
+                        selected = isSettingsSelected,
                         onClick = {
                             // Navigate to settings with proper back stack management -
                             // Requirement 1.2
@@ -123,45 +163,49 @@ fun MainNavigation(
                 navController = navController,
                 startDestination = "home",
                 enterTransition = {
-                    // Fade in with slide from right
+                    // MD3 emphasized decelerate: fade + subtle scale
                     fadeIn(
-                        animationSpec = tween(300, easing = EaseIn)
-                    ) + slideIntoContainer(
-                        animationSpec = tween(300, easing = EaseIn),
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start
+                        animationSpec = tween(400, easing = FastOutSlowInEasing)
+                    ) + scaleIn(
+                        initialScale = 0.92f,
+                        animationSpec = tween(400, easing = FastOutSlowInEasing)
                     )
                 },
                 exitTransition = {
-                    // Fade out with slide to left
+                    // MD3 emphasized accelerate: fade out + slight scale down
                     fadeOut(
-                        animationSpec = tween(300, easing = EaseOut)
-                    ) + slideOutOfContainer(
-                        animationSpec = tween(300, easing = EaseOut),
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start
+                        animationSpec = tween(200, easing = FastOutSlowInEasing)
+                    ) + scaleOut(
+                        targetScale = 0.92f,
+                        animationSpec = tween(200, easing = FastOutSlowInEasing)
                     )
                 },
                 popEnterTransition = {
-                    // Fade in with slide from left (back navigation)
+                    // Same as enter for back navigation
                     fadeIn(
-                        animationSpec = tween(300, easing = EaseIn)
-                    ) + slideIntoContainer(
-                        animationSpec = tween(300, easing = EaseIn),
-                        towards = AnimatedContentTransitionScope.SlideDirection.End
+                        animationSpec = tween(400, easing = FastOutSlowInEasing)
+                    ) + scaleIn(
+                        initialScale = 0.92f,
+                        animationSpec = tween(400, easing = FastOutSlowInEasing)
                     )
                 },
                 popExitTransition = {
-                    // Fade out with slide to right (back navigation)
+                    // Same as exit for back navigation
                     fadeOut(
-                        animationSpec = tween(300, easing = EaseOut)
-                    ) + slideOutOfContainer(
-                        animationSpec = tween(300, easing = EaseOut),
-                        towards = AnimatedContentTransitionScope.SlideDirection.End
+                        animationSpec = tween(200, easing = FastOutSlowInEasing)
+                    ) + scaleOut(
+                        targetScale = 0.92f,
+                        animationSpec = tween(200, easing = FastOutSlowInEasing)
                     )
                 }
         ) {
             composable("home") {
                 // HomeScreen - Requirements 2.1, 2.2, 2.3, 2.4, 2.5
-                HomeScreen(initialWidgetId = initialWidgetId)
+                HomeScreen(appPreferences = appPreferences, initialWidgetId = initialWidgetId)
+            }
+            composable("calendar") {
+                // CalendarScreen - Important dates and notes
+                CalendarScreen(appPreferences = appPreferences)
             }
             composable("settings") {
                 // SettingsScreen - Requirements 5.1, 6.1, 8.1

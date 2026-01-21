@@ -52,8 +52,8 @@ class DayCounterWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onDeleted(context, appWidgetIds)
         
         // Clean up preferences for each deleted widget
-        appWidgetIds.forEach { widgetId ->
-            coroutineScope.launch {
+        coroutineScope.launch {
+            appWidgetIds.forEach { widgetId ->
                 WidgetPreferences.deletePreferences(context, widgetId)
             }
         }

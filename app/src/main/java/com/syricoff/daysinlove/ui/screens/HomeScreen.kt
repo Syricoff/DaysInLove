@@ -13,15 +13,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.data.AppPreferences
 import com.syricoff.daysinlove.ui.components.*
 import com.syricoff.daysinlove.ui.viewmodel.HomeUiState
 import com.syricoff.daysinlove.ui.viewmodel.HomeViewModel
 import com.syricoff.daysinlove.ui.viewmodel.ViewModelFactory
+import com.syricoff.daysinlove.util.DateUtils
 import kotlin.math.absoluteValue
 
 /**
@@ -30,12 +33,12 @@ import kotlin.math.absoluteValue
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(initialWidgetId: Int? = null) {
+fun HomeScreen(
+    appPreferences: AppPreferences,
+    initialWidgetId: Int? = null
+) {
     val context = LocalContext.current
-    val appPreferences = remember { AppPreferences(context) }
-    val viewModel: HomeViewModel = viewModel(
-        factory = ViewModelFactory(context, appPreferences)
-    )
+    val viewModel: HomeViewModel = viewModel(factory = ViewModelFactory(context, appPreferences))
     
     LaunchedEffect(initialWidgetId) {
         if (initialWidgetId != null) {
@@ -54,7 +57,7 @@ fun HomeScreen(initialWidgetId: Int? = null) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Days In Love",
+                        text = stringResource(R.string.home_title),
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -62,7 +65,7 @@ fun HomeScreen(initialWidgetId: Int? = null) {
                     IconButton(onClick = { viewModel.refresh() }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh"
+                            contentDescription = stringResource(R.string.refresh)
                         )
                     }
                 },
@@ -98,11 +101,11 @@ fun HomeScreen(initialWidgetId: Int? = null) {
                 val widgets = (uiState as HomeUiState.Success).widgets
                 
                 // Determine initial page based on selectedWidget
-                val initialPage = remember(widgets) {
-                    if (selectedWidget != null) {
-                        val index = widgets.indexOfFirst { it.widgetId == selectedWidget!!.widgetId }
+                val initialPage = remember(widgets, selectedWidget) {
+                    selectedWidget?.let { selected ->
+                        val index = widgets.indexOfFirst { it.widgetId == selected.widgetId }
                         if (index != -1) index else 0
-                    } else 0
+                    } ?: 0
                 }
                 
                 val pagerState = rememberPagerState(initialPage = initialPage) { widgets.size }
@@ -162,6 +165,18 @@ fun HomeScreen(initialWidgetId: Int? = null) {
                         }
                     }
                 }
+
+                // Celebration Effect
+                val showCelebration = remember(selectedWidget) {
+                    selectedWidget?.let { widget ->
+                        val dayCount = DateUtils.daysBetween(widget.startDateMillis)
+                        dayCount > 0 && (dayCount % 100 == 0L || dayCount % 365 == 0L)
+                    } ?: false
+                }
+                
+                ConfettiEffect(
+                    isVisible = showCelebration
+                )
             }
             is HomeUiState.Error -> {
                 Box(
@@ -191,7 +206,7 @@ private fun ErrorState(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Error",
+            text = stringResource(R.string.error_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.error
@@ -208,7 +223,7 @@ private fun ErrorState(
         Spacer(modifier = Modifier.height(16.dp))
         
         Button(onClick = onRetry) {
-            Text("Retry")
+            Text(stringResource(R.string.retry))
         }
     }
 }

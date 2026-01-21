@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -46,6 +47,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.glance.LocalContext
 import com.syricoff.daysinlove.MainActivity
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.data.ColorSchemeType
 import com.syricoff.daysinlove.data.WidgetPreferences
 import com.syricoff.daysinlove.ui.theme.getStaticColorScheme
@@ -80,15 +82,20 @@ class DayCounterWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
                 // Build an Intent that opens MainActivity and passes the widget id
-                val appWidgetId = (id as? AppWidgetId)?.appWidgetId ?: -1
+                val appWidgetId = (id as? AppWidgetId)?.appWidgetId
                 val intent = Intent(context, MainActivity::class.java).apply {
-                        if (appWidgetId != -1) putExtra("widget_id", appWidgetId)
+                        // Only add widget_id extra if we have a valid ID
+                        if (appWidgetId != null && appWidgetId > 0) {
+                            putExtra("widget_id", appWidgetId)
+                        }
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
 
                 provideContent {
                         val prefs = currentState<Preferences>()
-                        val config = WidgetPreferences.getConfig(prefs)
+                        val context = LocalContext.current
+                        val defaultTitle = context.getString(R.string.widget_default_title_text)
+                        val config = WidgetPreferences.getConfig(prefs, defaultTitle)
 
                         // Use dynamic colors on Android 12+ (API 31+), fallback otherwise
                         GlanceTheme(colors = getGlanceColorProviders(config.theme)) {
@@ -136,9 +143,10 @@ private fun getGlanceColorProviders(type: ColorSchemeType): ColorProviders {
 private fun WidgetContent(openIntent: Intent) {
         val size = LocalSize.current
         val prefs = currentState<Preferences>()
+        val context = LocalContext.current
 
         // Read widget configuration using WidgetPreferences
-        val config = WidgetPreferences.getConfig(prefs)
+        val config = WidgetPreferences.getConfig(prefs, context.getString(R.string.widget_default_title_text))
 
         // Calculate day count
         val dayCount = DateUtils.daysBetween(config.startDateMillis)
@@ -247,7 +255,7 @@ fun WidgetLayout(
                 // Icon
                 Image(
                         provider = ImageProvider(iconResId),
-                        contentDescription = "Icon",
+                        contentDescription = LocalContext.current.getString(R.string.content_description_icon),
                         modifier = GlanceModifier.size(iconSize),
                         colorFilter = ColorFilter.tint(contentColor),
                         contentScale = ContentScale.Fit

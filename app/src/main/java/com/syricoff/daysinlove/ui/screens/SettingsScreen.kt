@@ -8,9 +8,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.data.AppPreferences
 import com.syricoff.daysinlove.ui.components.*
 import com.syricoff.daysinlove.ui.components.settings.ColorSchemeComponent
@@ -26,9 +28,7 @@ import com.syricoff.daysinlove.ui.viewmodel.ViewModelFactory
 @Composable
 fun SettingsScreen(appPreferences: AppPreferences) {
     val context = LocalContext.current
-    val viewModel: SettingsViewModel = viewModel(
-        factory = ViewModelFactory(context, appPreferences)
-    )
+    val viewModel: SettingsViewModel = viewModel(factory = ViewModelFactory(context, appPreferences))
     
     val themeState by viewModel.themeState.collectAsState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -39,7 +39,7 @@ fun SettingsScreen(appPreferences: AppPreferences) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Settings",
+                        text = stringResource(R.string.settings_title),
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -60,7 +60,7 @@ fun SettingsScreen(appPreferences: AppPreferences) {
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             
-            SettingsSection(title = "Appearance") {
+            SettingsSection(title = stringResource(R.string.section_appearance)) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -74,7 +74,7 @@ fun SettingsScreen(appPreferences: AppPreferences) {
                         modifier = Modifier.padding(vertical = 16.dp)
                     ) {
                         Text(
-                            text = "Theme Mode",
+                            text = stringResource(R.string.theme_mode),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -91,7 +91,7 @@ fun SettingsScreen(appPreferences: AppPreferences) {
                         )
                         
                         Text(
-                            text = "Color Scheme",
+                            text = stringResource(R.string.color_scheme),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -105,7 +105,7 @@ fun SettingsScreen(appPreferences: AppPreferences) {
                 }
             }
             
-            SettingsSection(title = "About") {
+            SettingsSection(title = stringResource(R.string.section_about)) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -1,22 +1,33 @@
 # Days in Love 💕
 
-Android-приложение для отслеживания важных дат в отношениях с виджетом на главный экран.
+Android-приложение для отслеживания важных дат в отношениях с настраиваемым виджетом на главный экран.
 
-## Особенности
+![Android](https://img.shields.io/badge/Android-14+-green?logo=android)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2-purple?logo=kotlin)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-blue)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
-- 📅 Отслеживание дней с важной даты
-- 🎨 Красивый виджет для главного экрана
-- 🌙 Поддержка темной темы
-- 🎯 Различные иконки для персонализации
-- ⚡ Построено на Jetpack Compose и Glance
+## ✨ Особенности
 
-## Требования
+- 📅 **Отслеживание дней** — считает дни с важной даты
+- 🎨 **Красивый виджет** — настраиваемый виджет для главного экрана
+- 🌈 **Material You** — поддержка динамических цветов и цветовых схем
+- 🎯 **Персонализация** — различные иконки и темы для виджетов
+- 📆 **Календарь** — просмотр предстоящих годовщин и вех
+- 🎉 **Вехи** — отслеживание важных дат (недели, месяцы, годы)
+- ⚡ **Современный стек** — Jetpack Compose, Glance, Material 3
+
+## 📱 Скриншоты
+
+<!-- Добавьте скриншоты приложения -->
+
+## 📋 Требования
 
 - Android 14 (API 34) или выше
 - Android Studio Ladybug или новее
 - JDK 21
 
-## Сборка проекта
+## 🛠 Сборка проекта
 
 ### Debug версия
 
@@ -24,42 +35,37 @@ Android-приложение для отслеживания важных дат
 ./gradlew assembleDebug
 ```
 
-APK будет находиться в `app/build/outputs/apk/debug/`
+APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 ### Release версия
 
-1. Создайте keystore для подписи приложения:
+1. Создайте keystore для подписи:
 
 ```bash
-keytool -genkey -v -keystore my-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-key-alias
+keytool -genkey -v -keystore daysinlove-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias daysinlove-key
 ```
 
-2. Создайте файл `keystore.properties` в корне проекта (НЕ добавляйте в git!):
+2. Создайте `keystore.properties` в корне проекта:
 
 ```properties
-storePassword=ваш_пароль_хранилища
-keyPassword=ваш_пароль_ключа
-keyAlias=my-key-alias
-storeFile=путь/к/my-release-key.jks
+storePassword=ваш_пароль
+keyPassword=ваш_пароль
+keyAlias=daysinlove-key
+storeFile=../daysinlove-release.jks
 ```
 
-3. Соберите release версию:
+> ⚠️ **Важно**: Не добавляйте `keystore.properties` и `.jks` файлы в git!
+
+3. Соберите release:
 
 ```bash
 ./gradlew assembleRelease
 ```
 
-APK будет находиться в `app/build/outputs/apk/release/`
+APK: `app/build/outputs/apk/release/app-release.apk`
 
-### Android App Bundle (для Google Play)
 
-```bash
-./gradlew bundleRelease
-```
-
-AAB файл будет находиться в `app/build/outputs/bundle/release/`
-
-## Установка
+## 📲 Установка
 
 ```bash
 ./gradlew installDebug
@@ -71,19 +77,45 @@ AAB файл будет находиться в `app/build/outputs/bundle/releas
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Технологии
+## 🏗 Архитектура
 
-- Kotlin
-- Jetpack Compose
-- Glance (App Widgets)
-- Material 3
-- DataStore
-- Coroutines
+```
+app/src/main/java/com/syricoff/daysinlove/
+├── data/          # DataStore, репозитории
+├── domain/        # Модели данных
+├── settings/      # Конфигурация виджета
+├── ui/
+│   ├── components/    # UI-компоненты
+│   ├── screens/       # Экраны приложения
+│   ├── theme/         # Темы и стили
+│   └── viewmodel/     # ViewModels
+├── util/          # Утилиты
+├── widget/        # Glance виджет
+├── MainActivity.kt
+└── DaysInLoveApp.kt
+```
 
-## Лицензия
+## 🧰 Технологии
 
-[Укажите вашу лицензию]
+| Технология | Описание |
+|------------|----------|
+| **Kotlin** | Основной язык разработки |
+| **Jetpack Compose** | Декларативный UI |
+| **Glance** | App Widgets с Compose-подобным API |
+| **Material 3** | Современный дизайн с Material You |
+| **DataStore** | Хранение настроек |
+| **Navigation Compose** | Навигация между экранами |
+| **Coroutines + Flow** | Асинхронное программирование |
+| **WorkManager** | Фоновое обновление виджетов |
 
-## Автор
+## 📄 Лицензия
 
-[Ваше имя]
+Распространяется под лицензией MIT. См. [LICENSE](LICENSE) для подробностей.
+
+## 👤 Автор
+
+**Syricoff**
+
+---
+
+<p align="center">Made with ❤️ using Jetpack Compose</p>

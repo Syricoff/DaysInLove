@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 
 // Extension property for DataStore
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("app_preferences")
@@ -25,9 +27,14 @@ class AppPreferences(private val context: Context) {
     
     /**
      * Flow of current app theme configuration
-     * Emits default values if no preferences are saved
+     * Emits default values if no preferences are saved or on error
      */
-    val themeFlow: Flow<AppTheme> = context.dataStore.data.map { preferences ->
+    val themeFlow: Flow<AppTheme> = context.dataStore.data
+        .catch { e ->
+            Timber.e(e, "Error reading theme preferences")
+            emit(androidx.datastore.preferences.core.emptyPreferences())
+        }
+        .map { preferences ->
         AppTheme(
             themeMode = preferences[THEME_MODE]?.let { 
                 try {

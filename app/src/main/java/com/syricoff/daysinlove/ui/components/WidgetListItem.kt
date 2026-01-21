@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.syricoff.daysinlove.domain.models.WidgetInfo
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
 
 @Composable
 fun WidgetListItem(
@@ -25,6 +28,7 @@ fun WidgetListItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val view = LocalView.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     
@@ -48,7 +52,10 @@ fun WidgetListItem(
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple()
-            ) { onClick() },
+            ) { 
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                onClick() 
+            },
         color = if (isSelected) 
             MaterialTheme.colorScheme.primaryContainer 
         else 
@@ -65,9 +72,9 @@ fun WidgetListItem(
         ) {
             Icon(
                 painter = painterResource(id = widget.icon.resId),
-                contentDescription = widget.icon.displayName,
+                contentDescription = stringResource(widget.icon.labelResId),
                 modifier = Modifier.size(32.dp),
-                tint = if (isSelected) 
+                tint = if (isSelected)  
                     MaterialTheme.colorScheme.onPrimaryContainer 
                 else 
                     MaterialTheme.colorScheme.primary

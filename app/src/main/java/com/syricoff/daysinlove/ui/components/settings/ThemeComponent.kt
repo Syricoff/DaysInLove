@@ -11,7 +11,9 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.data.ThemeMode
 
 @Composable
@@ -28,7 +30,7 @@ fun ThemeComponent(
         Box(Modifier.weight(1f)) {
             ThemeItem(
                 onClick = { onThemeSelected(ThemeMode.SYSTEM) },
-                label = "System",
+                label = stringResource(R.string.theme_system),
                 icon = Icons.Rounded.Android,
                 isActive = currentTheme == ThemeMode.SYSTEM
             )
@@ -37,7 +39,7 @@ fun ThemeComponent(
         Box(Modifier.weight(1f)) {
             ThemeItem(
                 onClick = { onThemeSelected(ThemeMode.LIGHT) },
-                label = "Light",
+                label = stringResource(R.string.theme_light),
                 icon = Icons.Rounded.LightMode,
                 isActive = currentTheme == ThemeMode.LIGHT
             )
@@ -46,7 +48,7 @@ fun ThemeComponent(
         Box(Modifier.weight(1f)) {
             ThemeItem(
                 onClick = { onThemeSelected(ThemeMode.DARK) },
-                label = "Dark",
+                label = stringResource(R.string.theme_dark),
                 icon = Icons.Rounded.DarkMode,
                 isActive = currentTheme == ThemeMode.DARK
             )

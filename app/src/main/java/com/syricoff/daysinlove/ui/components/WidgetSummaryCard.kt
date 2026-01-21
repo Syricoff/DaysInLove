@@ -14,6 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.domain.models.WidgetInfo
 import com.syricoff.daysinlove.util.DateUtils
 import androidx.compose.foundation.shape.CircleShape
@@ -74,7 +79,7 @@ fun WidgetSummaryCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(id = widget.icon.resId),
-                                contentDescription = widget.icon.displayName,
+                                contentDescription = stringResource(widget.icon.labelResId),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -105,7 +110,7 @@ fun WidgetSummaryCard(
                     )
                     
                     Text(
-                        text = if (dayCount == 1L) "DAY IN LOVE" else "DAYS IN LOVE",
+                        text = pluralStringResource(R.plurals.days_in_love, dayCount.toInt(), dayCount.toInt()).uppercase(),
                         style = MaterialTheme.typography.titleMedium,
                         letterSpacing = 4.sp,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
@@ -123,13 +128,13 @@ fun WidgetSummaryCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            painter = painterResource(id = android.R.drawable.ic_menu_my_calendar), // Placeholder icon
+                            imageVector = Icons.Outlined.CalendarMonth,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Since ${DateUtils.formatDate(widget.startDateMillis)}",
+                            text = stringResource(R.string.since_date, DateUtils.formatDate(widget.startDateMillis)),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )

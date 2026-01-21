@@ -2,4 +2,161 @@
     <string name="app_name">DaysInLove</string>
     <string name="default_widget_title">Days Together</string>
     <string name="widget_description">Displays the number of days since a special date</string>
+    
+    <!-- Widget Common -->
+    <string name="widget_default_title_text">Days In Love</string>
+    <string name="content_description_icon">Icon</string>
+    
+    <!-- Icons -->
+    <string name="icon_heart">Heart</string>
+    <string name="icon_ring">Ring</string>
+    <string name="icon_infinity">Infinity</string>
+    <string name="icon_star">Star</string>
+    <string name="icon_cake">Cake</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home Screen -->
+    <string name="home_title">Days In Love</string>
+    <string name="refresh">Refresh</string>
+    <string name="error_title">Error</string>
+    <string name="retry">Retry</string>
+
+    <!-- Calendar Screen -->
+    <string name="calendar_title">Calendar</string>
+    <string name="select_widget">Select widget</string>
+    <string name="add_event">Add event</string>
+    <string name="all_events">All events</string>
+    <string name="events_on_day">Events on this day</string>
+    <string name="upcoming_events">Upcoming</string>
+    <string name="no_widgets_title">No widgets yet</string>
+    <string name="no_widgets_message">Add a widget to your home screen to see important dates in the calendar</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="theme_mode">Theme Mode</string>
+    <string name="color_scheme">Color Scheme</string>
+    <string name="section_about">About</string>
+
+    <!-- Config Screen -->
+    <string name="configure_widget_title">Configure Widget</string>
+    <string name="config_title_label">Title</string>
+    <string name="config_title_placeholder">Enter widget title</string>
+    <string name="config_title_error">Title cannot be empty</string>
+    <string name="config_start_date">Start Date</string>
+    <string name="config_icon">Icon</string>
+    <string name="config_theme">Theme</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok_button">OK</string>
+
+    <!-- Theme Modes -->
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <!-- Color Schemes -->
+    <string name="color_monet">Material You</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_red">Red</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+
+    <!-- About Section -->
+    <string name="about_version">Version %s</string>
+    <string name="about_developer">Developer</string>
+    <string name="about_licenses">Open Source Licenses</string>
+
+    <!-- Milestones -->
+    <string name="milestones_title">Milestones</string>
+    <string name="no_milestones">No milestones to display</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="milestone_6_months">6 Months</string>
+    <string name="milestone_half_year">0.5 Years</string>
+    <plurals name="milestone_years_fractional">
+        <item quantity="one">%s Years</item>
+        <item quantity="other">%s Years</item>
+    </plurals>
+
+    <plurals name="days_ago_suffix">
+        <item quantity="one">day ago</item>
+        <item quantity="other">days ago</item>
+    </plurals>
+    <plurals name="days_suffix">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="milestone_weeks">
+        <item quantity="one">%d Week</item>
+        <item quantity="other">%d Weeks</item>
+    </plurals>
+    <plurals name="milestone_months">
+        <item quantity="one">%d Month</item>
+        <item quantity="other">%d Months</item>
+    </plurals>
+    <plurals name="milestone_years">
+        <item quantity="one">%d Year</item>
+        <item quantity="other">%d Years</item>
+    </plurals>
+    <plurals name="anniversary_years">
+        <item quantity="one">%d Year Anniversary</item>
+        <item quantity="other">%d Years Anniversary</item>
+    </plurals>
+    <plurals name="milestone_days">
+        <item quantity="one">%d Day</item>
+        <item quantity="other">%d Days</item>
+    </plurals>
+    <plurals name="days_in_love">
+        <item quantity="one">Day In Love</item>
+        <item quantity="other">Days In Love</item>
+    </plurals>
+    <string name="since_date">Since %s</string>
+
+    <!-- Event Types -->
+    <string name="event_type_anniversary">Anniversary</string>
+    <string name="event_type_monthly_anniversary">Monthly Anniversary</string>
+    <string name="event_type_milestone">Milestone</string>
+    <string name="event_type_days_milestone">Days Milestone</string>
+    <string name="event_type_custom">Event</string>
+    
+    <!-- Event Details -->
+    <string name="today">Today</string>
+    <string name="action_edit">Edit</string>
+    <string name="label_title">Title</string>
+    <string name="label_originally">Originally: %s</string>
+    <string name="label_note">Note</string>
+    <string name="hint_add_note_placeholder">Add a note (e.g., date plan)</string>
+    <string name="action_add_note">+ Add a note</string>
+    <string name="action_add_to_calendar">Add to Calendar</string>
+    <string name="action_save">Save</string>
+    <string name="title_new_event">New Event</string>
+    <string name="hint_event_title">e.g., Special dinner</string>
+    <string name="label_note_optional">Note (optional)</string>
+    <string name="hint_note_optional">e.g., Restaurant reservation at 7 PM</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="error_title_required">Title is required</string>
+    <string name="tab_all_events">All Events</string>
+    <string name="tab_calendar">Calendar</string>
+    
+    <!-- Misc -->
+    <string name="your_memories">Your Memories</string>
+    <string name="content_desc_open_license">Open license</string>
+    <string name="content_desc_add_widget">Add widget</string>
+    <string name="error_unknown">Unknown error</string>
+
+    <!-- Empty Home Screen -->
+    <string name="empty_home_title">No Widgets Yet</string>
+    <string name="empty_home_subtitle">Add a widget to your home screen to get started</string>
+    <string name="empty_home_instruction">Long press on your home screen, select Widgets, and add Days In Love</string>
+    <string name="how_to_add_widget">How to add a widget:</string>
+    <string name="instruction_step_1">Long press on your home screen</string>
+    <string name="instruction_step_2">Tap \'Widgets\' in the menu</string>
+    <string name="instruction_step_3">Find \'Days In Love\'</string>
+    <string name="instruction_step_4">Drag it to your home screen</string>
 </resources>

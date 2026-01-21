@@ -15,12 +15,12 @@ import com.syricoff.daysinlove.R
 /**
  * Available icons for widget display
  */
-enum class WidgetIcon(val resId: Int, val displayName: String) {
-    HEART(R.drawable.ic_heart, "Heart"),
-    RING(R.drawable.ic_ring, "Ring"),
-    INFINITY(R.drawable.ic_infinity, "Infinity"),
-    STAR(R.drawable.ic_star, "Star"),
-    CAKE(R.drawable.ic_cake, "Cake");
+enum class WidgetIcon(val resId: Int, val labelResId: Int) {
+    HEART(R.drawable.ic_heart, R.string.icon_heart),
+    RING(R.drawable.ic_ring, R.string.icon_ring),
+    INFINITY(R.drawable.ic_infinity, R.string.icon_infinity),
+    STAR(R.drawable.ic_star, R.string.icon_star),
+    CAKE(R.drawable.ic_cake, R.string.icon_cake);
 
     companion object {
         fun fromOrdinal(ordinal: Int): WidgetIcon = entries.getOrElse(ordinal) { HEART }
@@ -64,7 +64,7 @@ object WidgetPreferences {
             )
             
             WidgetConfig(
-                title = prefs[KEY_TITLE] ?: DEFAULT_TITLE,
+                title = prefs[KEY_TITLE] ?: context.getString(R.string.widget_default_title_text),
                 startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
                 icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
                 theme = try {
@@ -108,7 +108,7 @@ object WidgetPreferences {
             )
             
             WidgetConfig(
-                title = prefs[KEY_TITLE] ?: DEFAULT_TITLE,
+                title = prefs[KEY_TITLE] ?: context.getString(R.string.widget_default_title_text),
                 startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
                 icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
                 theme = try {
@@ -125,9 +125,9 @@ object WidgetPreferences {
     /**
      * Reads widget configuration from Preferences (for use in Composable)
      */
-    fun getConfig(prefs: Preferences): WidgetConfig {
+    fun getConfig(prefs: Preferences, defaultTitle: String = DEFAULT_TITLE): WidgetConfig {
         return WidgetConfig(
-            title = prefs[KEY_TITLE] ?: DEFAULT_TITLE,
+            title = prefs[KEY_TITLE] ?: defaultTitle,
             startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
             icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
             theme = try {
