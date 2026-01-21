@@ -6,8 +6,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +28,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +48,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,29 +60,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.syricoff.daysinlove.R
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.compose.runtime.collectAsState
+import com.syricoff.daysinlove.data.AppPreferences
+import com.syricoff.daysinlove.R
+import com.syricoff.daysinlove.data.AppTheme
+import com.syricoff.daysinlove.data.ColorSchemeType
+import com.syricoff.daysinlove.data.ThemeMode
 import com.syricoff.daysinlove.data.WidgetIcon
 import com.syricoff.daysinlove.data.WidgetPreferences
+import com.syricoff.daysinlove.ui.components.AppHeader
 import com.syricoff.daysinlove.ui.theme.DaysInLoveTheme
+import com.syricoff.daysinlove.ui.components.WidgetPreview
 import com.syricoff.daysinlove.util.DateUtils
 import com.syricoff.daysinlove.widget.DayCounterWidget
-import com.syricoff.daysinlove.widget.WidgetSizing
 import kotlinx.coroutines.launch
-
-// Inter font family for consistent typography
-private val interFontFamily = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_bold, FontWeight.Bold),
-    Font(R.font.inter_italic, FontWeight.Normal, androidx.compose.ui.text.font.FontStyle.Italic)
-)
 
 class ConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,8 +109,13 @@ class ConfigActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            DaysInLoveTheme {
-                ConfigScreen(
+            // Use app theme from preferences
+            val appPreferences = remember { AppPreferences(this) }
+            val themeState by appPreferences.themeFlow.collectAsState(initial = null)
+            
+            themeState?.let { theme ->
+                DaysInLoveTheme(appTheme = theme) {
+                    ConfigScreen(
                         appWidgetId = appWidgetId,
                         onSave = { widgetId ->
                             setResult(
@@ -119,7 +130,8 @@ class ConfigActivity : ComponentActivity() {
                             setResult(RESULT_CANCELED)
                             finish()
                         }
-                )
+                    )
+                }
             }
         }
     }
@@ -144,6 +156,9 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
     // State for icon selection
     var selectedIcon by remember { mutableStateOf(WidgetIcon.HEART) }
 
+    // State for theme selection
+    var selectedTheme by remember { mutableStateOf(ColorSchemeType.MONET) }
+
     // State for loading existing configuration
     var isLoading by remember { mutableStateOf(true) }
 
@@ -153,24 +168,42 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
         title = config.title
         selectedDateMillis = config.startDateMillis
         selectedIcon = config.icon
+        selectedTheme = config.theme
         isLoading = false
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Configure Widget") }) }) { paddingValues ->
+    Scaffold(topBar = { AppHeader(title = stringResource(R.string.configure_widget_title)) }) { paddingValues ->
         Surface(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            Column(
-                    modifier =
-                            Modifier.fillMaxSize()
-                                    .padding(16.dp)
-                                    .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+            if (isLoading) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            AnimatedVisibility(
+                visible = !isLoading,
+                enter = fadeIn() + slideInVertically { it / 10 }
             ) {
-                // Widget Preview with auto-update
-                WidgetPreview(
+                Column(
+                        modifier =
+                                Modifier.fillMaxSize()
+                                        .padding(16.dp)
+                                        .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                // Widget Preview
+                DaysInLoveTheme(
+                    appTheme = AppTheme(
+                        themeMode = ThemeMode.SYSTEM,
+                        colorScheme = selectedTheme
+                    )
+                ) {
+                    WidgetPreview(
                         title = title.ifBlank { WidgetPreferences.DEFAULT_TITLE },
-                        selectedDateMillis = selectedDateMillis,
-                        selectedIcon = selectedIcon
-                )
+                        startDateMillis = selectedDateMillis,
+                        icon = selectedIcon
+                    )
+                }
 
                 // Title input field with validation - Requirement 2.1
                 OutlinedTextField(
@@ -179,12 +212,12 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                             title = it
                             titleError = it.isBlank()
                         },
-                        label = { Text("Title") },
-                        placeholder = { Text("Enter widget title") },
+                        label = { Text(stringResource(R.string.config_title_label)) },
+                        placeholder = { Text(stringResource(R.string.config_title_placeholder)) },
                         isError = titleError,
                         supportingText =
                                 if (titleError) {
-                                    { Text("Title cannot be empty") }
+                                    { Text(stringResource(R.string.config_title_error)) }
                                 } else null,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -193,7 +226,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                 // Date picker button with current date display - Requirement 3.1
                 Column {
                     Text(
-                            text = "Start Date",
+                            text = stringResource(R.string.config_start_date),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -207,7 +240,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                 // Icon selector
                 Column {
                     Text(
-                            text = "Icon",
+                            text = stringResource(R.string.config_icon),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -226,6 +259,28 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                     }
                 }
 
+                // Theme selector
+                Column {
+                    Text(
+                        text = stringResource(R.string.config_theme),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(ColorSchemeType.entries) { theme ->
+                            SmallColorSchemeItem(
+                                theme = theme,
+                                isSelected = selectedTheme == theme,
+                                onClick = { selectedTheme = theme }
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Save and Cancel buttons
@@ -234,7 +289,7 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onCancel) { Text("Cancel") }
+                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                             onClick = {
@@ -250,15 +305,17 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                                             WidgetPreferences.WidgetConfig(
                                                     title = title.trim(),
                                                     startDateMillis = selectedDateMillis,
-                                                    icon = selectedIcon
+                                                    icon = selectedIcon,
+                                                    theme = selectedTheme
                                             )
                                     updateWidget(context, appWidgetId, config)
                                     onSave(appWidgetId)
                                 }
                             },
                             enabled = !isLoading
-                    ) { Text("Save") }
+                    ) { Text(stringResource(R.string.save)) }
                 }
+            }
             }
         }
     }
@@ -276,10 +333,14 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
                                 datePickerState.selectedDateMillis?.let { selectedDateMillis = it }
                                 showDatePicker = false
                             }
-                    ) { Text("OK") }
+                    ) { Text(stringResource(R.string.ok_button)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                    TextButton(
+                        onClick = { 
+                            showDatePicker = false 
+                            }
+                    ) { Text(stringResource(R.string.cancel)) }
                 }
         ) { DatePicker(state = datePickerState) }
     }
@@ -307,7 +368,13 @@ private fun IconSelectionCard(icon: WidgetIcon, isSelected: Boolean, onClick: ()
         ) {
             Icon(
                     painter = painterResource(id = icon.resId),
-                    contentDescription = icon.displayName,
+                    contentDescription = stringResource(when(icon) {
+                        WidgetIcon.HEART -> R.string.icon_heart
+                        WidgetIcon.RING -> R.string.icon_ring
+                        WidgetIcon.INFINITY -> R.string.icon_infinity
+                        WidgetIcon.STAR -> R.string.icon_star
+                        WidgetIcon.CAKE -> R.string.icon_cake
+                    }),
                     modifier = Modifier.size(32.dp),
                     tint =
                             if (isSelected) MaterialTheme.colorScheme.primary
@@ -317,116 +384,109 @@ private fun IconSelectionCard(icon: WidgetIcon, isSelected: Boolean, onClick: ()
     }
 }
 
-/**
- * Widget preview component that mirrors the actual widget appearance. Uses shared layout parameters
- * to minimize duplication.
- */
 @Composable
-private fun WidgetPreview(title: String, selectedDateMillis: Long, selectedIcon: WidgetIcon) {
-    val dayCount = DateUtils.daysBetween(selectedDateMillis)
-
-    Column {
-        Text(
-                text = "Preview",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun SmallColorSchemeItem(
+    theme: ColorSchemeType,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val (c1, c2, c3) = when (theme) {
+        ColorSchemeType.MONET -> Triple(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.secondary,
+            MaterialTheme.colorScheme.tertiary
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Preview container with simulated home screen background
-        Box(
-                modifier =
-                        Modifier.fillMaxWidth(1f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(24.dp),
-                contentAlignment = Alignment.Center
-        ) {
-            // Widget preview using shared layout logic
-            WidgetPreviewContent(title = title, dayCount = dayCount, iconResId = selectedIcon.resId)
-        }
+        ColorSchemeType.BLUE -> Triple(Color(0xFF0061A4), Color(0xFF535F70), Color(0xFF6B5778))
+        ColorSchemeType.GREEN -> Triple(Color(0xFF006E1C), Color(0xFF526350), Color(0xFF39656B))
+        ColorSchemeType.RED -> Triple(Color(0xFFBF0031), Color(0xFF775656), Color(0xFF755A2F))
+        ColorSchemeType.PURPLE -> Triple(Color(0xFF6750A4), Color(0xFF625B71), Color(0xFF7D5260))
+        ColorSchemeType.PINK -> Triple(Color(0xFFD8628E), Color(0xFF9C6B7C), Color(0xFF7D6B5C))
     }
-}
 
-/**
- * Preview content that mirrors the actual widget layout. Uses WidgetSizing for adaptive sizing
- * based on content.
- */
-@Composable
-private fun WidgetPreviewContent(title: String, dayCount: Long, iconResId: Int) {
-    // Use medium widget size for preview (matches actual widget medium size)
-    val widgetWidth = 180.dp
-    val widthValue = widgetWidth.value
-
-    // Calculate sizes using adaptive sizing logic from WidgetSizing
-    val fontSize = WidgetSizing.getDayCountFontSize(widthValue, dayCount)
-    val titleFontSize = WidgetSizing.getTitleFontSize(widthValue, title.length)
-    val outerPadding = WidgetSizing.getOuterPadding(widthValue)
-
-    // Icon size is now proportional to day count font size
-    val iconSize = WidgetSizing.getIconSize(fontSize)
-
-    // Widget preview - mimics actual widget layout with 1:2 aspect ratio
-    Box(
-            modifier =
-                    Modifier.fillMaxWidth(0.45f)
-                            .aspectRatio(1f / 1.5f)
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
-                            .padding(outerPadding),
-            contentAlignment = Alignment.Center
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(72.dp)
     ) {
-        // Inner overlay container
-        Box(
-                modifier =
-                        Modifier.fillMaxSize()
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(MaterialTheme.colorScheme.inversePrimary),
-                contentAlignment = Alignment.Center
+        Card(
+            onClick = onClick,
+            modifier = Modifier
+                .size(60.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+            )
         ) {
-            Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                // Title with adaptive font size and Inter font
-                Text(
-                        text = title,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = interFontFamily,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                )
+                // Color circle
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(c1)
+                    )
+                    Box(
+                        Modifier
+                            .size(18.dp)
+                            .background(c2)
+                            .align(Alignment.BottomStart)
+                    )
+                    Box(
+                        Modifier
+                            .size(18.dp)
+                            .background(c3)
+                            .align(Alignment.BottomEnd)
+                    )
+                }
                 
-                Spacer(modifier = Modifier.height(4.dp))
-                
-                // Day count with adaptive font size based on number length and Inter font
-                Text(
-                        text = dayCount.toString(),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = fontSize,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = interFontFamily,
-                        textAlign = TextAlign.Center,
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                // Icon with adaptive size
-                Icon(
-                        painter = painterResource(id = iconResId),
-                        contentDescription = null,
-                        modifier = Modifier.size(iconSize),
-                        tint = MaterialTheme.colorScheme.primary
-                )
+                // Checkmark
+                if (isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .padding(4.dp)
+                        )
+                    }
+                }
             }
         }
+        
+        Spacer(modifier = Modifier.height(4.dp))
+        
+        Text(
+            text = stringResource(when(theme) {
+                ColorSchemeType.MONET -> R.string.color_monet
+                ColorSchemeType.BLUE -> R.string.color_blue
+                ColorSchemeType.GREEN -> R.string.color_green
+                ColorSchemeType.RED -> R.string.color_red
+                ColorSchemeType.PURPLE -> R.string.color_purple
+                ColorSchemeType.PINK -> R.string.color_pink
+            }),
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 /**
- * Updates the widget state and triggers refresh. Uses WidgetPreferences for clean state management.
+ * Updates the widget state and triggers refresh
  */
 private suspend fun updateWidget(
         context: android.content.Context,

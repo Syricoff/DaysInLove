@@ -41,9 +41,30 @@
 -keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
     <fields>;
 }
+# Keep Preferences keys
+-keepclassmembers class * {
+    @androidx.datastore.preferences.core.* *;
+}
 
-# Keep your app classes
--keep class com.syricoff.daysinlove.** { *; }
+# Timber - remove logging in release
+-assumenosideeffects class timber.log.Timber* {
+    public static *** d(...);
+    public static *** v(...);
+    public static *** i(...);
+    public static *** w(...);
+}
+
+# Keep your app classes that need reflection
+-keep class com.syricoff.daysinlove.DaysInLoveApp { *; }
+-keep class com.syricoff.daysinlove.MainActivity { *; }
+-keep class com.syricoff.daysinlove.settings.ConfigActivity { *; }
+-keep class com.syricoff.daysinlove.widget.DayCounterWidget { *; }
+-keep class com.syricoff.daysinlove.widget.DayCounterWidgetReceiver { *; }
+-keep class com.syricoff.daysinlove.widget.WidgetUpdateWorker { *; }
+
+# Keep data classes for DataStore serialization
+-keep class com.syricoff.daysinlove.data.** { *; }
+-keep class com.syricoff.daysinlove.domain.models.** { *; }
 
 # Remove logging in release
 -assumenosideeffects class android.util.Log {

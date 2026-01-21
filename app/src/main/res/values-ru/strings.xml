@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DaysInLove</string>
+    <string name="default_widget_title">Дней вместе</string>
+    <string name="widget_description">Показывает количество дней с особой даты</string>
+    
+    <!-- Widget Common -->
+    <string name="widget_default_title_text">Дни любви</string>
+    <string name="content_description_icon">Иконка</string>
+    
+    <!-- Icons -->
+    <string name="icon_heart">Сердце</string>
+    <string name="icon_ring">Кольцо</string>
+    <string name="icon_infinity">Бесконечность</string>
+    <string name="icon_star">Звезда</string>
+    <string name="icon_cake">Торт</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_calendar">Календарь</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Home Screen -->
+    <string name="home_title">Days In Love</string>
+    <string name="refresh">Обновить</string>
+    <string name="error_title">Ошибка</string>
+    <string name="retry">Повторить</string>
+
+    <!-- Calendar Screen -->
+    <string name="calendar_title">Календарь</string>
+    <string name="select_widget">Выбрать виджет</string>
+    <string name="add_event">Добавить событие</string>
+    <string name="all_events">Все события</string>
+    <string name="events_on_day">События в этот день</string>
+    <string name="upcoming_events">Предстоящие</string>
+    <string name="no_widgets_title">Нет виджетов</string>
+    <string name="no_widgets_message">Добавьте виджет на главный экран, чтобы видеть важные даты в календаре</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Настройки</string>
+    <string name="section_appearance">Внешний вид</string>
+    <string name="theme_mode">Тема</string>
+    <string name="color_scheme">Цветовая схема</string>
+    <string name="section_about">О приложении</string>
+
+    <!-- Config Screen -->
+    <string name="configure_widget_title">Настроить виджет</string>
+    <string name="config_title_label">Заголовок</string>
+    <string name="config_title_placeholder">Введите заголовок виджета</string>
+    <string name="config_title_error">Заголовок не может быть пустым</string>
+    <string name="config_start_date">Дата начала</string>
+    <string name="config_icon">Иконка</string>
+    <string name="config_theme">Тема</string>
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="ok_button">ОК</string>
+
+    <!-- Theme Modes -->
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Темная</string>
+
+    <!-- Color Schemes -->
+    <string name="color_monet">Material You</string>
+    <string name="color_blue">Синий</string>
+    <string name="color_green">Зеленый</string>
+    <string name="color_red">Красный</string>
+    <string name="color_purple">Фиолетовый</string>
+    <string name="color_pink">Розовый</string>
+
+    <!-- About Section -->
+    <string name="about_version">Версия %s</string>
+    <string name="about_developer">Разработчик</string>
+    <string name="about_licenses">Лицензии открытого ПО</string>
+
+    <!-- Milestones -->
+    <string name="milestones_title">Важные даты</string>
+    <string name="no_milestones">Нет важных дат</string>
+    <string name="previous_month">Предыдущий месяц</string>
+    <string name="next_month">Следующий месяц</string>
+    <string name="milestone_6_months">6 Месяцев</string>
+    <string name="milestone_half_year">0,5 Года</string>
+    <plurals name="milestone_years_fractional">
+        <item quantity="one">%s Года</item>
+        <item quantity="few">%s Года</item>
+        <item quantity="many">%s Лет</item>
+        <item quantity="other">%s Года</item>
+    </plurals>
+
+    <plurals name="days_ago_suffix">
+        <item quantity="one">день назад</item>
+        <item quantity="few">дня назад</item>
+        <item quantity="many">дней назад</item>
+        <item quantity="other">дня назад</item>
+    </plurals>
+    <plurals name="days_suffix">
+        <item quantity="one">день</item>
+        <item quantity="few">дня</item>
+        <item quantity="many">дней</item>
+        <item quantity="other">дня</item>
+    </plurals>
+    <plurals name="milestone_weeks">
+        <item quantity="one">%d Неделя</item>
+        <item quantity="few">%d Недели</item>
+        <item quantity="many">%d Недель</item>
+        <item quantity="other">%d Недели</item>
+    </plurals>
+    <plurals name="milestone_months">
+        <item quantity="one">%d Месяц</item>
+        <item quantity="few">%d Месяца</item>
+        <item quantity="many">%d Месяцев</item>
+        <item quantity="other">%d Месяца</item>
+    </plurals>
+    <plurals name="milestone_years">
+        <item quantity="one">%d Год</item>
+        <item quantity="few">%d Года</item>
+        <item quantity="many">%d Лет</item>
+        <item quantity="other">%d Года</item>
+    </plurals>
+    <plurals name="anniversary_years">
+        <item quantity="one">Годовщина: %d Год</item>
+        <item quantity="few">Годовщина: %d Года</item>
+        <item quantity="many">Годовщина: %d Лет</item>
+        <item quantity="other">Годовщина: %d Года</item>
+    </plurals>
+    <plurals name="milestone_days">
+        <item quantity="one">%d День</item>
+        <item quantity="few">%d Дня</item>
+        <item quantity="many">%d Дней</item>
+        <item quantity="other">%d Дня</item>
+    </plurals>
+    <plurals name="days_in_love">
+        <item quantity="one">День в любви</item>
+        <item quantity="few">Дня в любви</item>
+        <item quantity="many">Дней в любви</item>
+        <item quantity="other">Дня в любви</item>
+    </plurals>
+    <string name="since_date">С %s</string>
+
+    <!-- Event Types -->
+    <string name="event_type_anniversary">Годовщина</string>
+    <string name="event_type_monthly_anniversary">Ежемесячная годовщина</string>
+    <string name="event_type_milestone">Веха</string>
+    <string name="event_type_days_milestone">Круглая дата</string>
+    <string name="event_type_custom">Событие</string>
+
+    <!-- Event Details -->
+    <string name="today">Сегодня</string>
+    <string name="action_edit">Изменить</string>
+    <string name="label_title">Название</string>
+    <string name="label_originally">Изначально: %s</string>
+    <string name="label_note">Заметка</string>
+    <string name="hint_add_note_placeholder">Добавить заметку (например, планы)</string>
+    <string name="action_add_note">+ Добавить заметку</string>
+    <string name="action_add_to_calendar">Добавить в календарь</string>
+    <string name="action_save">Сохранить</string>
+    <string name="title_new_event">Новое событие</string>
+    <string name="hint_event_title">например, Особый ужин</string>
+    <string name="label_note_optional">Заметка (необязательно)</string>
+    <string name="hint_note_optional">например, Ресторан в 19:00</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="error_title_required">Название обязательно</string>
+    <string name="tab_all_events">Все события</string>
+    <string name="tab_calendar">Календарь</string>
+
+    <!-- Misc -->
+    <string name="your_memories">Ваши воспоминания</string>
+    <string name="content_desc_open_license">Открыть лицензию</string>
+    <string name="content_desc_add_widget">Добавить виджет</string>
+    <string name="error_unknown">Неизвестная ошибка</string>
+
+    <!-- Empty Home Screen -->
+    <string name="empty_home_title">Виджетов пока нет</string>
+    <string name="empty_home_subtitle">Добавьте виджет на главный экран, чтобы начать</string>
+    <string name="empty_home_instruction">Нажмите и удерживайте экран, выберите Виджеты и добавьте Days In Love</string>
+    <string name="how_to_add_widget">Как добавить виджет:</string>
+    <string name="instruction_step_1">Нажмите и удерживайте экран</string>
+    <string name="instruction_step_2">Выберите \'Виджеты\' в меню</string>
+    <string name="instruction_step_3">Найдите \'Days In Love\'</string>
+    <string name="instruction_step_4">Перетащите его на экран</string>
+</resources>

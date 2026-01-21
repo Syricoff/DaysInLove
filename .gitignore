@@ -18,7 +18,6 @@ release/
 # Gradle files
 .gradle/
 build/
-gradlew*
 
 # Local configuration file (sdk path, etc)
 local.properties
@@ -40,6 +39,7 @@ captures/
 .idea/
 .kiro/
 .kotlin
+.vscode/
 
 # Keystore files
 *.jks
