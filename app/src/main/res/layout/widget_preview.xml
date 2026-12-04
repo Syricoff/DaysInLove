@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget preview layout with Material Design 3 styling - 1x2 aspect ratio -->
+<!-- Widget preview layout with Material Design 3 styling - 2x2 square aspect ratio -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="150dp"
-    android:layout_height="225dp"
+    android:layout_height="150dp"
     android:padding="8dp"
     android:background="@drawable/widget_preview_background">
 
@@ -19,7 +20,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/default_widget_title"
+            android:text="@string/widget_default_title_text"
             android:textSize="14sp"
             android:textStyle="bold"
             android:fontFamily="@font/inter"
@@ -30,7 +31,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="365"
+            android:text="@string/widget_preview_day_count"
             android:textSize="64sp"
             android:textStyle="bold"
             android:fontFamily="@font/inter"
@@ -42,8 +43,8 @@
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:src="@drawable/ic_heart"
-            android:tint="@color/colorPrimary"
-            android:contentDescription="Icon" />
+            app:tint="@color/colorPrimary"
+            android:contentDescription="@string/content_description_icon" />
 
     </LinearLayout>
 

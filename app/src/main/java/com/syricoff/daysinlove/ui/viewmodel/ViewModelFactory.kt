@@ -1,33 +1,35 @@
 package com.syricoff.daysinlove.ui.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.syricoff.daysinlove.data.AppPreferences
+import com.syricoff.daysinlove.data.AppContainer
 
 /**
- * Factory for creating ViewModels with dependencies
+ * Factory for creating ViewModels with dependencies from [AppContainer].
  */
 class ViewModelFactory(
-    context: Context,
-    private val appPreferences: AppPreferences
+    private val container: AppContainer
 ) : ViewModelProvider.Factory {
-    
-    // Use applicationContext to prevent memory leaks
-    private val appContext = context.applicationContext
-    
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
             modelClass.isAssignableFrom(HomeViewModel::class.java) -> {
-                HomeViewModel(appContext) as T
+                HomeViewModel(container.widgetRepository) as T
             }
+
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> {
-                SettingsViewModel(appPreferences) as T
+                SettingsViewModel(container.appPreferences) as T
             }
+
             modelClass.isAssignableFrom(CalendarViewModel::class.java) -> {
-                CalendarViewModel(appContext) as T
+                CalendarViewModel(
+                    widgetRepository = container.widgetRepository,
+                    calendarRepository = container.calendarRepository,
+                    calendarExporter = container.calendarExporter
+                ) as T
             }
+
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }

@@ -3,58 +3,59 @@ package com.syricoff.daysinlove.data
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
+import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.domain.models.CalendarEvent
+import com.syricoff.daysinlove.domain.models.EventType
+import com.syricoff.daysinlove.util.DateUtils
 
 /**
- * Helper for adding events to Google Calendar using Intent
- * Uses ACTION_INSERT which doesn't require WRITE_CALENDAR permission
+ * Helper for adding events to Google Calendar using Intent.
+ * Uses ACTION_INSERT which doesn't require WRITE_CALENDAR permission.
  */
 object GoogleCalendarHelper {
 
     /**
-     * Creates an intent to add an event to Google Calendar
-     * The user will be prompted to confirm the event in their calendar app
+     * Creates an intent to add an event to Google Calendar.
+     * The user will be prompted to confirm the event in their calendar app.
      *
-     * @param event The calendar event to add
-     * @param widgetTitle Optional widget title to include in the description
-     * @return Intent that can be used with startActivity
+     * All-day events are interpreted by CalendarContract in UTC, while the app
+     * stores local calendar dates. The conversion below keeps "3 March" on
+     * 3 March in every time zone, including DST transition days.
      */
     fun createAddEventIntent(
+        context: Context,
         event: CalendarEvent,
         widgetTitle: String? = null
     ): Intent {
         return Intent(Intent.ACTION_INSERT).apply {
             data = CalendarContract.Events.CONTENT_URI
-            
-            // Set event title
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
             putExtra(CalendarContract.Events.TITLE, event.displayTitle)
-            
-            // Set event time (all-day event)
+
+            // All-day event boundaries must be UTC midnight.
             putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
-            putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.dateMillis)
-            putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.dateMillis + 24 * 60 * 60 * 1000) // +1 day
-            
-            // Build description
-            val description = buildDescription(event, widgetTitle)
-            if (description.isNotEmpty()) {
-                putExtra(CalendarContract.Events.DESCRIPTION, description)
+            putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, allDayStartUtc(event.dateMillis))
+            putExtra(CalendarContract.EXTRA_EVENT_END_TIME, allDayEndUtc(event.dateMillis))
+
+            buildDescription(context, event, widgetTitle).takeIf { it.isNotEmpty() }?.let {
+                putExtra(CalendarContract.Events.DESCRIPTION, it)
             }
-            
-            // Set availability to free (doesn't block calendar)
+
             putExtra(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_FREE)
         }
     }
 
     /**
-     * Creates an intent to add an event with custom parameters
+     * Creates an intent to add an event with custom parameters.
      *
      * @param title Event title
      * @param dateMillis Event date in epoch milliseconds
      * @param description Optional description/note
      * @param isAllDay Whether this is an all-day event (default true)
-     * @return Intent that can be used with startActivity
      */
     fun createAddEventIntent(
+        context: Context,
         title: String,
         dateMillis: Long,
         description: String? = null,
@@ -62,29 +63,30 @@ object GoogleCalendarHelper {
     ): Intent {
         return Intent(Intent.ACTION_INSERT).apply {
             data = CalendarContract.Events.CONTENT_URI
-            
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
             putExtra(CalendarContract.Events.TITLE, title)
             putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, isAllDay)
-            putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, dateMillis)
-            
+            putExtra(
+                CalendarContract.EXTRA_EVENT_BEGIN_TIME,
+                if (isAllDay) allDayStartUtc(dateMillis) else dateMillis
+            )
+
             if (isAllDay) {
-                putExtra(CalendarContract.EXTRA_EVENT_END_TIME, dateMillis + 24 * 60 * 60 * 1000)
+                putExtra(CalendarContract.EXTRA_EVENT_END_TIME, allDayEndUtc(dateMillis))
             }
-            
-            description?.let {
+
+            description?.takeIf { it.isNotBlank() }?.let {
                 putExtra(CalendarContract.Events.DESCRIPTION, it)
             }
-            
+
             putExtra(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_FREE)
         }
     }
 
     /**
-     * Opens the calendar app to add an event
-     * 
-     * @param context Android context
-     * @param event The event to add
-     * @param widgetTitle Optional widget title
+     * Opens the calendar app to add an event.
+     *
      * @return true if calendar app was opened, false if no calendar app is available
      */
     fun addEventToCalendar(
@@ -92,7 +94,7 @@ object GoogleCalendarHelper {
         event: CalendarEvent,
         widgetTitle: String? = null
     ): Boolean {
-        val intent = createAddEventIntent(event, widgetTitle)
+        val intent = createAddEventIntent(context, event, widgetTitle)
         return try {
             context.startActivity(intent)
             true
@@ -102,7 +104,7 @@ object GoogleCalendarHelper {
     }
 
     /**
-     * Opens the calendar app to add an event with custom parameters
+     * Opens the calendar app to add an event with custom parameters.
      */
     fun addEventToCalendar(
         context: Context,
@@ -110,7 +112,7 @@ object GoogleCalendarHelper {
         dateMillis: Long,
         description: String? = null
     ): Boolean {
-        val intent = createAddEventIntent(title, dateMillis, description)
+        val intent = createAddEventIntent(context, title, dateMillis, description)
         return try {
             context.startActivity(intent)
             true
@@ -119,34 +121,63 @@ object GoogleCalendarHelper {
         }
     }
 
-    private fun buildDescription(event: CalendarEvent, widgetTitle: String?): String {
+    /** UTC midnight of the local calendar date. */
+    private fun allDayStartUtc(dateMillis: Long): Long {
+        val date = DateUtils.epochMillisToLocalDate(dateMillis)
+        return DateUtils.localDateToDatePickerMillis(date)
+    }
+
+    /** UTC midnight of the day after the local calendar date. */
+    private fun allDayEndUtc(dateMillis: Long): Long {
+        val date = DateUtils.epochMillisToLocalDate(dateMillis).plusDays(1)
+        return DateUtils.localDateToDatePickerMillis(date)
+    }
+
+    private fun buildDescription(
+        context: Context,
+        event: CalendarEvent,
+        widgetTitle: String?
+    ): String {
         val parts = mutableListOf<String>()
-        
-        // Add widget title if available
-        widgetTitle?.let {
+
+        widgetTitle?.takeIf { it.isNotBlank() }?.let {
             parts.add("💑 $it")
         }
-        
-        // Add event type
-        val typeLabel = when (event.type) {
-            com.syricoff.daysinlove.domain.models.EventType.ANNIVERSARY -> "🎉 Anniversary"
-            com.syricoff.daysinlove.domain.models.EventType.MONTHLY_ANNIVERSARY -> "💕 Monthly Anniversary"
-            com.syricoff.daysinlove.domain.models.EventType.MILESTONE -> "🏆 Milestone"
-            com.syricoff.daysinlove.domain.models.EventType.ROUND_DAYS -> "🎯 Days Milestone"
-            com.syricoff.daysinlove.domain.models.EventType.CUSTOM -> "📝 Note"
-        }
-        parts.add(typeLabel)
-        
-        // Add note if available
-        event.note?.let {
+
+        parts.add(
+            when (event.type) {
+                EventType.ANNIVERSARY -> context.getString(R.string.event_type_anniversary)
+                EventType.MONTHLY_ANNIVERSARY ->
+                    context.getString(R.string.event_type_monthly_anniversary)
+                EventType.MILESTONE -> context.getString(R.string.event_type_milestone)
+                EventType.ROUND_DAYS -> context.getString(R.string.event_type_days_milestone)
+                EventType.CUSTOM -> context.getString(R.string.event_type_custom)
+            }
+        )
+
+        event.note?.takeIf { it.isNotBlank() }?.let {
             parts.add("")
             parts.add(it)
         }
-        
-        // Add app attribution
+
         parts.add("")
-        parts.add("— Days In Love")
-        
+        parts.add(context.getString(R.string.google_calendar_attribution))
+
         return parts.joinToString("\n")
     }
+}
+
+/**
+ * Small seam around the Android calendar intent so ViewModels stay testable
+ * and do not depend on a Context directly.
+ */
+interface CalendarExporter {
+    fun export(event: CalendarEvent, widgetTitle: String?): Boolean
+}
+
+class AndroidCalendarExporter(context: Context) : CalendarExporter {
+    private val appContext = context.applicationContext
+
+    override fun export(event: CalendarEvent, widgetTitle: String?): Boolean =
+        GoogleCalendarHelper.addEventToCalendar(appContext, event, widgetTitle)
 }

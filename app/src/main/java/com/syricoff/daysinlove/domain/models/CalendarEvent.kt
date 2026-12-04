@@ -27,6 +27,7 @@ enum class EventType {
  * @property customTitle User-edited title (null if not customized)
  * @property note User-added note (e.g., date plan)
  * @property googleCalendarEventId ID of the event in Google Calendar (null if not exported)
+ * @property exportedAt Timestamp of the last successful export (null if never exported)
  */
 data class CalendarEvent(
     val id: String,
@@ -36,7 +37,8 @@ data class CalendarEvent(
     val originalTitle: String,
     val customTitle: String? = null,
     val note: String? = null,
-    val googleCalendarEventId: String? = null
+    val googleCalendarEventId: String? = null,
+    val exportedAt: Long? = null
 ) {
     /**
      * Returns the display title - custom title if set, otherwise original title

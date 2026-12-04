@@ -1,9 +1,7 @@
 package com.syricoff.daysinlove.ui.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.syricoff.daysinlove.R
 import com.syricoff.daysinlove.data.WidgetRepository
 import com.syricoff.daysinlove.domain.models.WidgetInfo
 import kotlinx.coroutines.Job
@@ -17,10 +15,9 @@ import kotlinx.coroutines.launch
  * ViewModel for HomeScreen
  * Manages widget list state and selection
  */
-class HomeViewModel(context: Context) : ViewModel() {
-    
-    private val appContext = context.applicationContext
-    private val widgetRepository = WidgetRepository(appContext)
+class HomeViewModel(
+    private val widgetRepository: WidgetRepository
+) : ViewModel() {
     
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -42,8 +39,11 @@ class HomeViewModel(context: Context) : ViewModel() {
         loadJob = viewModelScope.launch {
             _uiState.value = HomeUiState.Loading
             widgetRepository.getAllWidgets()
-                .catch { e ->appContext.getString(R.string.error_unknown)
-                    _uiState.value = HomeUiState.Error(e.message ?: "Unknown error")
+                .catch { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    _uiState.value = HomeUiState.Error(
+                        e.message ?: "Unable to load widgets"
+                    )
                 }
                 .collect { widgets ->
                     if (widgets.isEmpty()) {

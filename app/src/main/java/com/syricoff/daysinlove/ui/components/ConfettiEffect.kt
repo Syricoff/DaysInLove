@@ -53,8 +53,6 @@ fun ConfettiEffect(
         }
     }
 
-    val transition = rememberInfiniteTransition(label = "confetti") // Use infinite for driving manual anim if needed, or just LaunchedEffect
-
     // We use Animatable to drive the "time" of the explosion
     val timeAnim = remember { Animatable(0f) }
     

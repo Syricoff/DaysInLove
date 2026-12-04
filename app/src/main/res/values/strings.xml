@@ -1,11 +1,13 @@
 <resources>
     <string name="app_name">DaysInLove</string>
-    <string name="default_widget_title">Days Together</string>
     <string name="widget_description">Displays the number of days since a special date</string>
     
     <!-- Widget Common -->
     <string name="widget_default_title_text">Days In Love</string>
     <string name="content_description_icon">Icon</string>
+    <string name="widget_preview_day_count">365</string>
+    <string name="widget_preview_label">Preview</string>
+    <string name="google_calendar_attribution">— Days In Love</string>
     
     <!-- Icons -->
     <string name="icon_heart">Heart</string>
@@ -29,7 +31,6 @@
     <string name="calendar_title">Calendar</string>
     <string name="select_widget">Select widget</string>
     <string name="add_event">Add event</string>
-    <string name="all_events">All events</string>
     <string name="events_on_day">Events on this day</string>
     <string name="upcoming_events">Upcoming</string>
     <string name="no_widgets_title">No widgets yet</string>
@@ -39,7 +40,9 @@
     <string name="settings_title">Settings</string>
     <string name="section_appearance">Appearance</string>
     <string name="theme_mode">Theme Mode</string>
+    <string name="theme_mode_description">Light, dark, or follow system settings</string>
     <string name="color_scheme">Color Scheme</string>
+    <string name="color_scheme_description">App accent colors and surfaces</string>
     <string name="section_about">About</string>
 
     <!-- Config Screen -->
@@ -50,6 +53,10 @@
     <string name="config_start_date">Start Date</string>
     <string name="config_icon">Icon</string>
     <string name="config_theme">Theme</string>
+    <string name="config_design">Design</string>
+    <string name="widget_design_classic">Classic</string>
+    <string name="widget_design_minimal">Minimal</string>
+    <string name="widget_design_split">Split</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="ok_button">OK</string>
@@ -58,6 +65,7 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">AMOLED</string>
 
     <!-- Color Schemes -->
     <string name="color_monet">Material You</string>
@@ -68,9 +76,9 @@
     <string name="color_pink">Pink</string>
 
     <!-- About Section -->
-    <string name="about_version">Version %s</string>
     <string name="about_developer">Developer</string>
     <string name="about_licenses">Open Source Licenses</string>
+    <string name="app_logo">App Logo</string>
 
     <!-- Milestones -->
     <string name="milestones_title">Milestones</string>
@@ -78,7 +86,6 @@
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
     <string name="milestone_6_months">6 Months</string>
-    <string name="milestone_half_year">0.5 Years</string>
     <plurals name="milestone_years_fractional">
         <item quantity="one">%s Years</item>
         <item quantity="other">%s Years</item>
@@ -128,12 +135,14 @@
     <!-- Event Details -->
     <string name="today">Today</string>
     <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
     <string name="label_title">Title</string>
     <string name="label_originally">Originally: %s</string>
     <string name="label_note">Note</string>
     <string name="hint_add_note_placeholder">Add a note (e.g., date plan)</string>
     <string name="action_add_note">+ Add a note</string>
     <string name="action_add_to_calendar">Add to Calendar</string>
+    <string name="action_added_to_calendar">Added to Calendar</string>
     <string name="action_save">Save</string>
     <string name="title_new_event">New Event</string>
     <string name="hint_event_title">e.g., Special dinner</string>
@@ -145,10 +154,8 @@
     <string name="tab_calendar">Calendar</string>
     
     <!-- Misc -->
-    <string name="your_memories">Your Memories</string>
     <string name="content_desc_open_license">Open license</string>
     <string name="content_desc_add_widget">Add widget</string>
-    <string name="error_unknown">Unknown error</string>
 
     <!-- Empty Home Screen -->
     <string name="empty_home_title">No Widgets Yet</string>
@@ -159,4 +166,33 @@
     <string name="instruction_step_2">Tap \'Widgets\' in the menu</string>
     <string name="instruction_step_3">Find \'Days In Love\'</string>
     <string name="instruction_step_4">Drag it to your home screen</string>
+
+    <!-- Redesign extras -->
+    <string name="page_x_of_y">Page %1$d of %2$d</string>
+    <plurals name="next_milestone_chip">
+        <item quantity="one">Next: %1$s in %2$d day</item>
+        <item quantity="other">Next: %1$s in %2$d days</item>
+    </plurals>
+    <string name="milestone_next_tag">NEXT</string>
+    <string name="story_start">Story start</string>
+    <string name="start_date_placeholder">the beginning</string>
+    <string name="view_day">Day</string>
+    <string name="view_upcoming">Upcoming</string>
+    <string name="no_events_on_day">No events on this day</string>
+    <string name="select_day_hint">Select a day to see its events</string>
+    <string name="upcoming_empty">Nothing upcoming this month</string>
+    <string name="today_action">Today</string>
+    <string name="theme_studio">Theme Studio</string>
+    <string name="theme_studio_subtitle">Live preview, mode and palette</string>
+    <string name="palette_title">Palette</string>
+    <string name="palette_subtitle">Accent color for the whole app</string>
+    <string name="about_tagline">Every day together, worth remembering.</string>
+    <string name="open_source">Open source</string>
+    <string name="widget_details">Widget details</string>
+    <string name="appearance">Appearance</string>
+    <string name="config_preview">Preview</string>
+    <string name="config_date_row_content_desc">Change start date</string>
+    <string name="delete_event_title">Delete event?</string>
+    <string name="delete_event_message">This custom event will be removed permanently.</string>
+    <string name="delete">Delete</string>
 </resources>

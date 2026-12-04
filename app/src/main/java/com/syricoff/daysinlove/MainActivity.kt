@@ -1,16 +1,15 @@
 package com.syricoff.daysinlove
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
@@ -18,201 +17,182 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.syricoff.daysinlove.data.AppPreferences
-import com.syricoff.daysinlove.data.AppTheme
+import com.syricoff.daysinlove.data.AppContainer
+import com.syricoff.daysinlove.ui.components.toolbar.FloatingBottomToolbar
+import com.syricoff.daysinlove.ui.components.toolbar.ToolbarItem
+import com.syricoff.daysinlove.ui.navigation.CalendarBadgeState
+import com.syricoff.daysinlove.ui.navigation.EXTRA_WIDGET_ID
+import com.syricoff.daysinlove.ui.navigation.WidgetLaunchRequest
 import com.syricoff.daysinlove.ui.screens.CalendarScreen
 import com.syricoff.daysinlove.ui.screens.HomeScreen
 import com.syricoff.daysinlove.ui.screens.SettingsScreen
 import com.syricoff.daysinlove.ui.theme.DaysInLoveTheme
+import com.syricoff.daysinlove.ui.theme.appNavEnterTransition
+import com.syricoff.daysinlove.ui.theme.appNavExitTransition
+import com.syricoff.daysinlove.widget.WidgetUpdater
 
-/** Main activity with navigation system Requirements: 1.1, 1.2, 1.3, 1.4, 1.5 */
+/** Main activity with navigation system. Requirements: 1.1, 1.2, 1.3, 1.4, 1.5 */
 class MainActivity : ComponentActivity() {
+
+    private val widgetLaunchRequest = mutableStateOf<WidgetLaunchRequest?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Enable edge-to-edge display - Requirement 1.3
+        widgetLaunchRequest.value = intent.toWidgetLaunchRequest()
+
         enableEdgeToEdge()
 
         setContent {
-            // Initialize AppPreferences for theme state management
-            val appPreferences = remember { AppPreferences(this) }
-            // Use null as initial to prevent theme flash - wait for actual preferences to load
-            val themeState by appPreferences.themeFlow.collectAsState(initial = null)
+            val container = (application as DaysInLoveApp).container
+            val themeState by container.appPreferences.themeFlow
+                .collectAsStateWithLifecycle(initialValue = null)
 
-            // Only show content after theme is loaded to prevent flash
             themeState?.let { theme ->
-                // Apply theme with reactive updates
                 DaysInLoveTheme(appTheme = theme) {
-                    val widgetId = intent?.getIntExtra("widget_id", -1)?.takeIf { it != -1 }
-                    MainNavigation(appPreferences = appPreferences, initialWidgetId = widgetId)
+                    MainNavigation(
+                        container = container,
+                        widgetLaunchRequest = widgetLaunchRequest.value
+                    )
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.toWidgetLaunchRequest()?.let { widgetLaunchRequest.value = it }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Covers wallpaper changes that happened while the process was not
+        // running: re-rendering re-resolves the Material You palette.
+        WidgetUpdater.requestUpdate(this)
+    }
+}
+
+private fun Intent.toWidgetLaunchRequest(): WidgetLaunchRequest? {
+    val widgetId = getIntExtra(EXTRA_WIDGET_ID, -1)
+    return widgetId.takeIf { it > 0 }?.let(::WidgetLaunchRequest)
 }
 
 /**
- * Main navigation composable with adaptive navigation suite Requirements: 1.1, 1.2, 1.4, 1.5
- * Uses NavigationSuiteScaffold for adaptive navigation (NavigationBar/Rail/Drawer)
+ * Main navigation composable with floating bottom toolbar.
  */
 @Composable
 fun MainNavigation(
-    appPreferences: AppPreferences,
-    initialWidgetId: Int? = null
+    container: AppContainer,
+    widgetLaunchRequest: WidgetLaunchRequest? = null
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
+    val currentRoute = navBackStackEntry?.destination?.route
+    val hasCalendarBadge by CalendarBadgeState.hasTodayEvents.collectAsStateWithLifecycle()
 
-    NavigationSuiteScaffold(
-            modifier = Modifier.fillMaxSize(),
-            navigationSuiteItems = {
-                // Home navigation item
-                val isHomeSelected = currentDestination?.hierarchy?.any { it.route == "home" } == true
-                item(
-                        icon = { 
-                            Icon(
-                                if (isHomeSelected) Icons.Filled.Home else Icons.Outlined.Home,
-                                contentDescription = stringResource(R.string.nav_home)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_home)) },
-                        selected = isHomeSelected,
-                        onClick = {
-                            // Navigate to home with proper back stack management - Requirement 1.2
-                            navController.navigate("home") {
-                                // Pop up to the start destination to avoid building up a large
-                                // back stack
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                // Avoid multiple copies of the same destination
-                                launchSingleTop = true
-                                // Restore state when reselecting a previously selected item -
-                                // Requirement 1.4
-                                restoreState = true
-                            }
-                        }
-                )
+    val navItems = listOf(
+        ToolbarItem(
+            "home",
+            Icons.Filled.Home,
+            Icons.Outlined.Home,
+            stringResource(R.string.nav_home)
+        ),
+        ToolbarItem(
+            "calendar",
+            Icons.Filled.CalendarMonth,
+            Icons.Outlined.CalendarMonth,
+            stringResource(R.string.nav_calendar),
+            hasBadge = hasCalendarBadge
+        ),
+        ToolbarItem(
+            "settings",
+            Icons.Filled.Settings,
+            Icons.Outlined.Settings,
+            stringResource(R.string.nav_settings)
+        )
+    )
 
-                // Calendar navigation item
-                val isCalendarSelected = currentDestination?.hierarchy?.any { it.route == "calendar" } == true
-                item(
-                        icon = {
-                            Icon(
-                                if (isCalendarSelected) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth,
-                                contentDescription = stringResource(R.string.nav_calendar)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_calendar)) },
-                        selected = isCalendarSelected,
-                        onClick = {
-                            navController.navigate("calendar") {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                )
-
-                // Settings navigation item
-                val isSettingsSelected = currentDestination?.hierarchy?.any { it.route == "settings" } == true
-                item(
-                        icon = {
-                            Icon(
-                                if (isSettingsSelected) Icons.Filled.Settings else Icons.Outlined.Settings,
-                                contentDescription = stringResource(R.string.nav_settings)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_settings)) },
-                        selected = isSettingsSelected,
-                        onClick = {
-                            // Navigate to settings with proper back stack management -
-                            // Requirement 1.2
-                            navController.navigate("settings") {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                )
+    // A widget tap must bring the user to the widget page even when the
+    // activity is already open on another tab.
+    LaunchedEffect(widgetLaunchRequest?.requestId) {
+        if (widgetLaunchRequest != null && currentRoute != null && currentRoute != "home") {
+            navController.navigate("home") {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
-    ) {
-        // Navigation host with routes - Requirement 1.2
-        // Requirement 10.1: Material Design 3 motion patterns for navigation transitions
-        NavHost(
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            NavHost(
                 navController = navController,
                 startDestination = "home",
-                enterTransition = {
-                    // MD3 emphasized decelerate: fade + subtle scale
-                    fadeIn(
-                        animationSpec = tween(400, easing = FastOutSlowInEasing)
-                    ) + scaleIn(
-                        initialScale = 0.92f,
-                        animationSpec = tween(400, easing = FastOutSlowInEasing)
-                    )
-                },
-                exitTransition = {
-                    // MD3 emphasized accelerate: fade out + slight scale down
-                    fadeOut(
-                        animationSpec = tween(200, easing = FastOutSlowInEasing)
-                    ) + scaleOut(
-                        targetScale = 0.92f,
-                        animationSpec = tween(200, easing = FastOutSlowInEasing)
-                    )
-                },
-                popEnterTransition = {
-                    // Same as enter for back navigation
-                    fadeIn(
-                        animationSpec = tween(400, easing = FastOutSlowInEasing)
-                    ) + scaleIn(
-                        initialScale = 0.92f,
-                        animationSpec = tween(400, easing = FastOutSlowInEasing)
-                    )
-                },
-                popExitTransition = {
-                    // Same as exit for back navigation
-                    fadeOut(
-                        animationSpec = tween(200, easing = FastOutSlowInEasing)
-                    ) + scaleOut(
-                        targetScale = 0.92f,
-                        animationSpec = tween(200, easing = FastOutSlowInEasing)
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = { appNavEnterTransition() },
+                exitTransition = { appNavExitTransition() },
+                popEnterTransition = { appNavEnterTransition() },
+                popExitTransition = { appNavExitTransition() }
+            ) {
+                composable("home") {
+                    HomeScreen(
+                        container = container,
+                        widgetLaunchRequest = widgetLaunchRequest
                     )
                 }
-        ) {
-            composable("home") {
-                // HomeScreen - Requirements 2.1, 2.2, 2.3, 2.4, 2.5
-                HomeScreen(appPreferences = appPreferences, initialWidgetId = initialWidgetId)
+                composable("calendar") {
+                    CalendarScreen(container = container)
+                }
+                composable("settings") {
+                    SettingsScreen(container = container)
+                }
             }
-            composable("calendar") {
-                // CalendarScreen - Important dates and notes
-                CalendarScreen(appPreferences = appPreferences)
-            }
-            composable("settings") {
-                // SettingsScreen - Requirements 5.1, 6.1, 8.1
-                SettingsScreen(appPreferences = appPreferences)
+
+            Box(
+                contentAlignment = Alignment.BottomCenter,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+            ) {
+                FloatingBottomToolbar(
+                    items = navItems,
+                    currentRoute = currentRoute,
+                    onItemClick = { item ->
+                        navController.navigate(item.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
             }
         }
     }
 }
-
-

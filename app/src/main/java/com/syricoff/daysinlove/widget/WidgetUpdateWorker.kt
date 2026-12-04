@@ -1,7 +1,6 @@
 package com.syricoff.daysinlove.widget
 
 import android.content.Context
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -22,14 +21,7 @@ class WidgetUpdateWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            val manager = GlanceAppWidgetManager(context)
-            val widget = DayCounterWidget()
-            val glanceIds = manager.getGlanceIds(DayCounterWidget::class.java)
-            
-            glanceIds.forEach { glanceId ->
-                widget.update(context, glanceId)
-            }
-            
+            WidgetUpdater.updateAll(context)
             Result.success()
         } catch (e: Exception) {
             Result.retry()
