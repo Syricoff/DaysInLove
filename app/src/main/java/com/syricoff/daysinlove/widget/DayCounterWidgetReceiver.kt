@@ -4,8 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import com.syricoff.daysinlove.DaysInLoveApp
 import com.syricoff.daysinlove.data.WidgetPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +20,12 @@ import kotlinx.coroutines.launch
 class DayCounterWidgetReceiver : GlanceAppWidgetReceiver() {
     
     override val glanceAppWidget: GlanceAppWidget = DayCounterWidget()
+
+    private companion object {
+        // System broadcast sent when the wallpaper (and therefore the Material
+        // You palette) changes.
+        const val ACTION_WALLPAPER_CHANGED = "android.intent.action.WALLPAPER_CHANGED"
+    }
     
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -51,17 +57,20 @@ class DayCounterWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
         
-        // Clean up preferences for each deleted widget
+        // Clean up preferences and calendar data for each deleted widget
         coroutineScope.launch {
+            val container = (context.applicationContext as DaysInLoveApp).container
             appWidgetIds.forEach { widgetId ->
                 WidgetPreferences.deletePreferences(context, widgetId)
+                container.calendarRepository.deleteWidgetData(widgetId)
             }
         }
     }
     
     /**
      * Called when widget update is requested.
-     * Ensures the widget is properly updated with latest data.
+     * GlanceAppWidgetReceiver already updates every widget id it receives, so
+     * no additional refresh is scheduled here.
      */
     override fun onUpdate(
         context: Context,
@@ -69,49 +78,43 @@ class DayCounterWidgetReceiver : GlanceAppWidgetReceiver() {
         appWidgetIds: IntArray
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        // Force update all widgets to ensure they show the correct day count
-        coroutineScope.launch {
-            updateAllWidgets(context)
-        }
     }
 
     /**
-     * Handle system broadcasts for date/time changes
+     * Handle system broadcasts for date/time changes and Material You palette
+     * changes. Wallpaper changes require an explicit widget refresh because the
+     * launcher does not re-render app widgets automatically.
      */
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        
-        when (intent.action) {
-            Intent.ACTION_DATE_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED -> {
-                // Update all widgets when date/time changes
-                coroutineScope.launch {
-                    updateAllWidgets(context)
-                }
-                // Reschedule worker after boot or app update
-                if (intent.action == Intent.ACTION_BOOT_COMPLETED || 
-                    intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-                    WidgetUpdateWorker.schedule(context)
+
+        val action = intent.action ?: return
+        val shouldUpdateWidgets = action == ACTION_WALLPAPER_CHANGED ||
+            action == Intent.ACTION_DATE_CHANGED ||
+            action == Intent.ACTION_TIMEZONE_CHANGED ||
+            action == Intent.ACTION_TIME_CHANGED ||
+            action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED
+
+        if (shouldUpdateWidgets) {
+            // Keep the broadcast alive until Glance has re-rendered the widgets.
+            val pendingResult = goAsync()
+            coroutineScope.launch {
+                try {
+                    WidgetUpdater.updateAll(context)
+                } catch (_: Exception) {
+                    // Ignore: the periodic worker will retry.
+                } finally {
+                    pendingResult.finish()
                 }
             }
         }
-    }
 
-    /**
-     * Updates all widget instances
-     */
-    private suspend fun updateAllWidgets(context: Context) {
-        try {
-            val manager = GlanceAppWidgetManager(context)
-            val glanceIds = manager.getGlanceIds(DayCounterWidget::class.java)
-            glanceIds.forEach { glanceId ->
-                glanceAppWidget.update(context, glanceId)
-            }
-        } catch (e: Exception) {
-            // Ignore errors during update
+        // Reschedule worker after boot or app update.
+        if (action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            WidgetUpdateWorker.schedule(context)
         }
     }
 }

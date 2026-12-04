@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,17 +24,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.syricoff.daysinlove.domain.models.CalendarEvent
 import com.syricoff.daysinlove.domain.models.EventType
+import com.syricoff.daysinlove.util.HapticUtil
 import java.time.LocalDate
 
-import androidx.compose.ui.platform.LocalView
-import android.view.HapticFeedbackConstants
-
 /**
- * Cell representing a single day in the calendar grid
+ * Simplified day cell: filled primary squircle for selection, ring for today,
+ * a heart badge for a widget start date, and at most three event dots.
  */
 @Composable
 fun CalendarDayCell(
@@ -44,90 +47,85 @@ fun CalendarDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasAnniversary = events.any { it.type == EventType.ANNIVERSARY }
-    val hasMonthlyAnniversary = events.any { it.type == EventType.MONTHLY_ANNIVERSARY }
-    val hasMilestone = events.any { it.type == EventType.MILESTONE }
-    val hasRoundDays = events.any { it.type == EventType.ROUND_DAYS }
-    val hasCustomEvent = events.any { it.type == EventType.CUSTOM }
-    
+    val view = LocalView.current
+    val shape = RoundedCornerShape(14.dp)
+
     val backgroundColor = when {
         !isCurrentMonth -> Color.Transparent
-        isSelected -> MaterialTheme.colorScheme.primaryContainer
-        isStartDate -> MaterialTheme.colorScheme.tertiaryContainer
-        hasAnniversary -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
-        hasRoundDays -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        hasMonthlyAnniversary -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
-        hasMilestone -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
+        isSelected -> MaterialTheme.colorScheme.primary
+        isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         else -> Color.Transparent
     }
-    
     val textColor = when {
-        !isCurrentMonth -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-        isStartDate -> MaterialTheme.colorScheme.onTertiaryContainer
-        hasAnniversary -> MaterialTheme.colorScheme.onTertiaryContainer
-        hasRoundDays -> MaterialTheme.colorScheme.onPrimaryContainer
-        hasMonthlyAnniversary -> MaterialTheme.colorScheme.onSecondaryContainer
-        hasMilestone -> MaterialTheme.colorScheme.onSecondaryContainer
+        !isCurrentMonth -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f)
+        isSelected -> MaterialTheme.colorScheme.onPrimary
+        isToday -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurface
     }
-    
     val borderColor = when {
-        isToday -> MaterialTheme.colorScheme.primary
+        isToday && !isSelected -> MaterialTheme.colorScheme.primary
         else -> Color.Transparent
     }
-    
-    val view = LocalView.current
 
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .padding(2.dp)
-            .clip(CircleShape)
+            .clip(shape)
             .background(backgroundColor)
             .then(
-                if (isToday) {
-                    Modifier.border(2.dp, borderColor, CircleShape)
+                if (isToday && !isSelected) {
+                    Modifier.border(1.5.dp, borderColor, shape)
                 } else {
                     Modifier
                 }
             )
-            .clickable(enabled = isCurrentMonth) { 
+            .clickable(enabled = isCurrentMonth) {
                 if (isCurrentMonth) {
-                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    HapticUtil.performLightHaptic(view)
                     onClick()
                 }
             },
         contentAlignment = Alignment.Center
     ) {
+        if (isStartDate && isCurrentMonth) {
+            Icon(
+                imageVector = Icons.Filled.Favorite,
+                contentDescription = null,
+                tint = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.tertiary
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-4).dp, y = 4.dp)
+                    .size(11.dp)
+            )
+        }
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
                 color = textColor
             )
-            
-            // Event indicators
+
             if (events.isNotEmpty() && isCurrentMonth) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.offset(y = (-2).dp)
+                    modifier = Modifier.offset(y = (-1).dp)
                 ) {
-                    if (hasAnniversary) {
-                        EventDot(color = MaterialTheme.colorScheme.tertiary)
-                    }
-                    if (hasRoundDays) {
-                        EventDot(color = MaterialTheme.colorScheme.primary)
-                    }
-                    if (hasMonthlyAnniversary || hasMilestone) {
-                        EventDot(color = MaterialTheme.colorScheme.secondary)
-                    }
-                    if (hasCustomEvent) {
-                        EventDot(color = MaterialTheme.colorScheme.outline)
+                    eventDotColors(events, isSelected).forEach { color ->
+                        Surface(
+                            modifier = Modifier.size(4.dp),
+                            shape = CircleShape,
+                            color = color
+                        ) {}
                     }
                 }
             }
@@ -135,14 +133,16 @@ fun CalendarDayCell(
     }
 }
 
-@Composable
-private fun EventDot(
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.size(4.dp),
-        shape = CircleShape,
-        color = color
-    ) {}
+private fun eventDotColors(events: List<CalendarEvent>, isSelected: Boolean): List<Color> {
+    val colors = mutableListOf<Color>()
+    events.take(3).forEach { event ->
+        colors += when (event.type) {
+            EventType.ANNIVERSARY -> Color(0xFFD9648E)
+            EventType.MONTHLY_ANNIVERSARY -> Color(0xFF8A6BBE)
+            EventType.MILESTONE -> Color(0xFFB58A3D)
+            EventType.ROUND_DAYS -> Color(0xFF3D7BB5)
+            EventType.CUSTOM -> Color(0xFF6B8E6B)
+        }
+    }
+    return if (isSelected) colors.map { Color.White.copy(alpha = 0.9f) } else colors
 }

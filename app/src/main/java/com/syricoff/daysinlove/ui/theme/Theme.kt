@@ -1,27 +1,19 @@
 package com.syricoff.daysinlove.ui.theme
 
-import android.os.Build
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import com.syricoff.daysinlove.data.AppTheme
 import com.syricoff.daysinlove.data.ColorSchemeType
 import com.syricoff.daysinlove.data.ThemeMode
@@ -349,7 +341,7 @@ private val DarkPinkScheme = darkColorScheme(
  * @return The corresponding ColorScheme
  */
 fun getStaticColorScheme(type: ColorSchemeType, isDark: Boolean): ColorScheme {
-    return when (type) {
+    val scheme = when (type) {
         ColorSchemeType.BLUE -> if (isDark) DarkBlueScheme else LightBlueScheme
         ColorSchemeType.GREEN -> if (isDark) DarkGreenScheme else LightGreenScheme
         ColorSchemeType.RED -> if (isDark) DarkRedScheme else LightRedScheme
@@ -357,6 +349,7 @@ fun getStaticColorScheme(type: ColorSchemeType, isDark: Boolean): ColorScheme {
         ColorSchemeType.PINK -> if (isDark) DarkPinkScheme else LightPinkScheme
         ColorSchemeType.MONET -> if (isDark) darkColorScheme() else lightColorScheme()
     }
+    return scheme.enrichWithSurfaceContainers(isDark)
 }
 
 /**
@@ -367,6 +360,7 @@ fun getStaticColorScheme(type: ColorSchemeType, isDark: Boolean): ColorScheme {
  * @param appTheme The complete theme configuration including mode and color scheme
  * @param content The composable content
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DaysInLoveTheme(
     appTheme: AppTheme,
@@ -378,13 +372,13 @@ fun DaysInLoveTheme(
     val isDarkTheme = when (appTheme.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
+        ThemeMode.DARK, ThemeMode.PITCH_BLACK -> true
     }
     
-    // Select color scheme based on configuration and Android version
-    val targetColorScheme = when {
-        appTheme.colorScheme == ColorSchemeType.MONET && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            // Use dynamic colors (Material You) on Android 12+
+    // Select color scheme based on configuration
+    var targetColorScheme = when {
+        appTheme.colorScheme == ColorSchemeType.MONET -> {
+            // minSdk is 34, so dynamic colors are always available
             if (isDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         else -> {
@@ -393,29 +387,29 @@ fun DaysInLoveTheme(
         }
     }
     
+    // Apply Pitch Black adjustments if needed
+    if (appTheme.themeMode == ThemeMode.PITCH_BLACK) {
+        targetColorScheme = targetColorScheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF121212),
+            surfaceContainer = Color(0xFF1E1E1E),
+            surfaceContainerHigh = Color(0xFF2C2C2C),
+            surfaceContainerHighest = Color(0xFF333333)
+        )
+    }
+
     // Requirement 10.2: Animate color transitions smoothly
     val animatedColorScheme = animateColorScheme(targetColorScheme)
 
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        val context = LocalContext.current
-        LaunchedEffect(isDarkTheme) {
-            (context as? ComponentActivity)?.enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(
-                    android.graphics.Color.TRANSPARENT,
-                    android.graphics.Color.TRANSPARENT,
-                ) { isDarkTheme },
-                navigationBarStyle = SystemBarStyle.auto(
-                    android.graphics.Color.TRANSPARENT,
-                    android.graphics.Color.TRANSPARENT,
-                ) { isDarkTheme }
-            )
-        }
-    }
-
-    MaterialTheme(
+    // Activities own edge-to-edge configuration. Keeping it out of the theme
+    // makes nested theme previews (settings / widget config) side-effect free.
+    MaterialExpressiveTheme(
         colorScheme = animatedColorScheme,
+        motionScheme = AppMotionScheme,
         typography = AppTypography,
+        shapes = AppShapes,
         content = content
     )
 }
@@ -432,10 +426,7 @@ fun DaysInLoveTheme(
 private fun animateColorScheme(targetScheme: ColorScheme): ColorScheme {
     val transition = updateTransition(targetScheme, label = "colorScheme")
     
-    val animationSpec = spring<Color>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMedium
-    )
+    val animationSpec = AppMotion.colorSpring
     
     val primary by transition.animateColor(transitionSpec = { animationSpec }, label = "primary") { it.primary }
     val onPrimary by transition.animateColor(transitionSpec = { animationSpec }, label = "onPrimary") { it.onPrimary }
@@ -465,6 +456,7 @@ private fun animateColorScheme(targetScheme: ColorScheme): ColorScheme {
     val inverseSurface by transition.animateColor(transitionSpec = { animationSpec }, label = "inverseSurface") { it.inverseSurface }
     val inverseOnSurface by transition.animateColor(transitionSpec = { animationSpec }, label = "inverseOnSurface") { it.inverseOnSurface }
     val inversePrimary by transition.animateColor(transitionSpec = { animationSpec }, label = "inversePrimary") { it.inversePrimary }
+    val surfaceTint by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceTint") { it.surfaceTint }
     val surfaceBright by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceBright") { it.surfaceBright }
     val surfaceDim by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceDim") { it.surfaceDim }
     val surfaceContainer by transition.animateColor(transitionSpec = { animationSpec }, label = "surfaceContainer") { it.surfaceContainer }
@@ -493,7 +485,7 @@ private fun animateColorScheme(targetScheme: ColorScheme): ColorScheme {
         onSurface = onSurface,
         surfaceVariant = surfaceVariant,
         onSurfaceVariant = onSurfaceVariant,
-        surfaceTint = primary,
+        surfaceTint = surfaceTint,
         inverseSurface = inverseSurface,
         inverseOnSurface = inverseOnSurface,
         error = error,
@@ -510,6 +502,18 @@ private fun animateColorScheme(targetScheme: ColorScheme): ColorScheme {
         surfaceContainerHighest = surfaceContainerHighest,
         surfaceContainerLow = surfaceContainerLow,
         surfaceContainerLowest = surfaceContainerLowest,
+        primaryFixed = targetScheme.primaryFixed,
+        primaryFixedDim = targetScheme.primaryFixedDim,
+        onPrimaryFixed = targetScheme.onPrimaryFixed,
+        onPrimaryFixedVariant = targetScheme.onPrimaryFixedVariant,
+        secondaryFixed = targetScheme.secondaryFixed,
+        secondaryFixedDim = targetScheme.secondaryFixedDim,
+        onSecondaryFixed = targetScheme.onSecondaryFixed,
+        onSecondaryFixedVariant = targetScheme.onSecondaryFixedVariant,
+        tertiaryFixed = targetScheme.tertiaryFixed,
+        tertiaryFixedDim = targetScheme.tertiaryFixedDim,
+        onTertiaryFixed = targetScheme.onTertiaryFixed,
+        onTertiaryFixedVariant = targetScheme.onTertiaryFixedVariant,
     )
 }
 

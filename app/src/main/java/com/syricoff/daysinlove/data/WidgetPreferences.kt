@@ -11,6 +11,7 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.syricoff.daysinlove.R
+import com.syricoff.daysinlove.util.DateUtils
 
 /**
  * Available icons for widget display
@@ -28,6 +29,20 @@ enum class WidgetIcon(val resId: Int, val labelResId: Int) {
 }
 
 /**
+ * Visual designs available for the home screen widget.
+ */
+enum class WidgetDesign(val labelResId: Int) {
+    CLASSIC(R.string.widget_design_classic),
+    MINIMAL(R.string.widget_design_minimal),
+    SPLIT(R.string.widget_design_split);
+
+    companion object {
+        fun fromName(name: String?): WidgetDesign =
+            entries.firstOrNull { it.name == name } ?: CLASSIC
+    }
+}
+
+/**
  * Widget state management using Glance preferences.
  * Provides a clean API for reading and writing widget configuration.
  */
@@ -37,18 +52,26 @@ object WidgetPreferences {
     private val KEY_START_DATE = longPreferencesKey("start_date")
     private val KEY_ICON = intPreferencesKey("icon")
     private val KEY_THEME = stringPreferencesKey("theme")
+    private val KEY_DESIGN = stringPreferencesKey("design")
+    private val KEY_DATE_VERSION = intPreferencesKey("start_date_version")
+
+    // Bumped when the meaning of KEY_START_DATE changes.
+    // 0/missing = legacy value coming from Material3 DatePicker (UTC midnight),
+    // 2 = local midnight epoch millis.
+    private const val DATE_VERSION = 2
     
     // Default values
-    const val DEFAULT_TITLE = "Day`s In Love"
+    const val DEFAULT_TITLE = "Days In Love"
     
     /**
      * Data class representing widget configuration
      */
     data class WidgetConfig(
         val title: String = DEFAULT_TITLE,
-        val startDateMillis: Long = System.currentTimeMillis(),
+        val startDateMillis: Long = DateUtils.startOfTodayMillis(),
         val icon: WidgetIcon = WidgetIcon.HEART,
-        val theme: ColorSchemeType = ColorSchemeType.MONET
+        val theme: ColorSchemeType = ColorSchemeType.MONET,
+        val design: WidgetDesign = WidgetDesign.CLASSIC
     )
     
     /**
@@ -65,13 +88,14 @@ object WidgetPreferences {
             
             WidgetConfig(
                 title = prefs[KEY_TITLE] ?: context.getString(R.string.widget_default_title_text),
-                startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
+                startDateMillis = resolveStartDate(prefs),
                 icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
                 theme = try {
                     ColorSchemeType.valueOf(prefs[KEY_THEME] ?: ColorSchemeType.MONET.name)
                 } catch (e: Exception) {
                     ColorSchemeType.MONET
-                }
+                },
+                design = WidgetDesign.fromName(prefs[KEY_DESIGN])
             )
         } catch (e: Exception) {
             // Return defaults if state doesn't exist yet
@@ -91,8 +115,10 @@ object WidgetPreferences {
         updateAppWidgetState(context, glanceId) { prefs ->
             prefs[KEY_TITLE] = config.title
             prefs[KEY_START_DATE] = config.startDateMillis
+            prefs[KEY_DATE_VERSION] = DATE_VERSION
             prefs[KEY_ICON] = config.icon.ordinal
             prefs[KEY_THEME] = config.theme.name
+            prefs[KEY_DESIGN] = config.design.name
         }
     }
     
@@ -109,13 +135,14 @@ object WidgetPreferences {
             
             WidgetConfig(
                 title = prefs[KEY_TITLE] ?: context.getString(R.string.widget_default_title_text),
-                startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
+                startDateMillis = resolveStartDate(prefs),
                 icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
                 theme = try {
                     ColorSchemeType.valueOf(prefs[KEY_THEME] ?: ColorSchemeType.MONET.name)
                 } catch (e: Exception) {
                     ColorSchemeType.MONET
-                }
+                },
+                design = WidgetDesign.fromName(prefs[KEY_DESIGN])
             )
         } catch (e: Exception) {
             WidgetConfig()
@@ -128,13 +155,14 @@ object WidgetPreferences {
     fun getConfig(prefs: Preferences, defaultTitle: String = DEFAULT_TITLE): WidgetConfig {
         return WidgetConfig(
             title = prefs[KEY_TITLE] ?: defaultTitle,
-            startDateMillis = prefs[KEY_START_DATE] ?: System.currentTimeMillis(),
+            startDateMillis = resolveStartDate(prefs),
             icon = WidgetIcon.fromOrdinal(prefs[KEY_ICON] ?: 0),
             theme = try {
                 ColorSchemeType.valueOf(prefs[KEY_THEME] ?: ColorSchemeType.MONET.name)
             } catch (e: Exception) {
                 ColorSchemeType.MONET
-            }
+            },
+            design = WidgetDesign.fromName(prefs[KEY_DESIGN])
         )
     }
     
@@ -152,6 +180,22 @@ object WidgetPreferences {
         }
     }
     
+    /**
+     * Resolves the stored start date, migrating legacy values written by
+     * Material3 DatePicker (UTC midnight) to local midnight.
+     */
+    private fun resolveStartDate(prefs: Preferences): Long {
+        val stored = prefs[KEY_START_DATE] ?: return DateUtils.startOfTodayMillis()
+        val version = prefs[KEY_DATE_VERSION] ?: 0
+        return if (version >= DATE_VERSION) {
+            stored
+        } else {
+            DateUtils.localDateToEpochMillis(
+                DateUtils.datePickerMillisToLocalDate(stored)
+            )
+        }
+    }
+
     /**
      * Helper to get GlanceId from appWidgetId
      */

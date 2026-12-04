@@ -8,12 +8,14 @@ package com.syricoff.daysinlove.domain.models
  * @property customTitle User-edited title (null to keep original)
  * @property note User-added note/description
  * @property googleCalendarEventId ID if exported to Google Calendar
+ * @property exportedAt Timestamp of the last successful export
  */
 data class EventCustomization(
     val eventKey: String,
     val customTitle: String? = null,
     val note: String? = null,
-    val googleCalendarEventId: String? = null
+    val googleCalendarEventId: String? = null,
+    val exportedAt: Long? = null
 )
 
 /**
@@ -26,6 +28,7 @@ data class EventCustomization(
  * @property title Event title
  * @property note Event note/description
  * @property googleCalendarEventId ID if exported to Google Calendar
+ * @property exportedAt Timestamp of the last successful export
  */
 data class CustomEvent(
     val id: String,
@@ -33,5 +36,6 @@ data class CustomEvent(
     val dateMillis: Long,
     val title: String,
     val note: String? = null,
-    val googleCalendarEventId: String? = null
+    val googleCalendarEventId: String? = null,
+    val exportedAt: Long? = null
 )

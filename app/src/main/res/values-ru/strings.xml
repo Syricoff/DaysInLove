@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">DaysInLove</string>
-    <string name="default_widget_title">Дней вместе</string>
     <string name="widget_description">Показывает количество дней с особой даты</string>
     
     <!-- Widget Common -->
     <string name="widget_default_title_text">Дни любви</string>
     <string name="content_description_icon">Иконка</string>
+    <string name="widget_preview_day_count">365</string>
+    <string name="widget_preview_label">Предпросмотр</string>
+    <string name="google_calendar_attribution">— Дни любви</string>
     
     <!-- Icons -->
     <string name="icon_heart">Сердце</string>
@@ -30,7 +32,6 @@
     <string name="calendar_title">Календарь</string>
     <string name="select_widget">Выбрать виджет</string>
     <string name="add_event">Добавить событие</string>
-    <string name="all_events">Все события</string>
     <string name="events_on_day">События в этот день</string>
     <string name="upcoming_events">Предстоящие</string>
     <string name="no_widgets_title">Нет виджетов</string>
@@ -40,7 +41,9 @@
     <string name="settings_title">Настройки</string>
     <string name="section_appearance">Внешний вид</string>
     <string name="theme_mode">Тема</string>
+    <string name="theme_mode_description">Светлая, тёмная или как в системе</string>
     <string name="color_scheme">Цветовая схема</string>
+    <string name="color_scheme_description">Акцентные цвета и поверхности приложения</string>
     <string name="section_about">О приложении</string>
 
     <!-- Config Screen -->
@@ -51,6 +54,10 @@
     <string name="config_start_date">Дата начала</string>
     <string name="config_icon">Иконка</string>
     <string name="config_theme">Тема</string>
+    <string name="config_design">Дизайн</string>
+    <string name="widget_design_classic">Классический</string>
+    <string name="widget_design_minimal">Минимальный</string>
+    <string name="widget_design_split">Разделённый</string>
     <string name="save">Сохранить</string>
     <string name="cancel">Отмена</string>
     <string name="ok_button">ОК</string>
@@ -59,6 +66,7 @@
     <string name="theme_system">Системная</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Темная</string>
+    <string name="theme_amoled">AMOLED</string>
 
     <!-- Color Schemes -->
     <string name="color_monet">Material You</string>
@@ -69,9 +77,9 @@
     <string name="color_pink">Розовый</string>
 
     <!-- About Section -->
-    <string name="about_version">Версия %s</string>
     <string name="about_developer">Разработчик</string>
     <string name="about_licenses">Лицензии открытого ПО</string>
+    <string name="app_logo">Логотип приложения</string>
 
     <!-- Milestones -->
     <string name="milestones_title">Важные даты</string>
@@ -79,7 +87,6 @@
     <string name="previous_month">Предыдущий месяц</string>
     <string name="next_month">Следующий месяц</string>
     <string name="milestone_6_months">6 Месяцев</string>
-    <string name="milestone_half_year">0,5 Года</string>
     <plurals name="milestone_years_fractional">
         <item quantity="one">%s Года</item>
         <item quantity="few">%s Года</item>
@@ -87,13 +94,13 @@
         <item quantity="other">%s Года</item>
     </plurals>
 
-    <plurals name="days_ago_suffix">
+    <plurals name="days_ago_suffix" tools:ignore="ImpliedQuantity">
         <item quantity="one">день назад</item>
         <item quantity="few">дня назад</item>
         <item quantity="many">дней назад</item>
         <item quantity="other">дня назад</item>
     </plurals>
-    <plurals name="days_suffix">
+    <plurals name="days_suffix" tools:ignore="ImpliedQuantity">
         <item quantity="one">день</item>
         <item quantity="few">дня</item>
         <item quantity="many">дней</item>
@@ -129,7 +136,7 @@
         <item quantity="many">%d Дней</item>
         <item quantity="other">%d Дня</item>
     </plurals>
-    <plurals name="days_in_love">
+    <plurals name="days_in_love" tools:ignore="ImpliedQuantity">
         <item quantity="one">День в любви</item>
         <item quantity="few">Дня в любви</item>
         <item quantity="many">Дней в любви</item>
@@ -147,12 +154,14 @@
     <!-- Event Details -->
     <string name="today">Сегодня</string>
     <string name="action_edit">Изменить</string>
+    <string name="action_delete">Удалить</string>
     <string name="label_title">Название</string>
     <string name="label_originally">Изначально: %s</string>
     <string name="label_note">Заметка</string>
     <string name="hint_add_note_placeholder">Добавить заметку (например, планы)</string>
     <string name="action_add_note">+ Добавить заметку</string>
     <string name="action_add_to_calendar">Добавить в календарь</string>
+    <string name="action_added_to_calendar">Добавлено в календарь</string>
     <string name="action_save">Сохранить</string>
     <string name="title_new_event">Новое событие</string>
     <string name="hint_event_title">например, Особый ужин</string>
@@ -164,10 +173,8 @@
     <string name="tab_calendar">Календарь</string>
 
     <!-- Misc -->
-    <string name="your_memories">Ваши воспоминания</string>
     <string name="content_desc_open_license">Открыть лицензию</string>
     <string name="content_desc_add_widget">Добавить виджет</string>
-    <string name="error_unknown">Неизвестная ошибка</string>
 
     <!-- Empty Home Screen -->
     <string name="empty_home_title">Виджетов пока нет</string>
@@ -178,4 +185,35 @@
     <string name="instruction_step_2">Выберите \'Виджеты\' в меню</string>
     <string name="instruction_step_3">Найдите \'Days In Love\'</string>
     <string name="instruction_step_4">Перетащите его на экран</string>
+
+    <!-- Redesign extras -->
+    <string name="page_x_of_y">Страница %1$d из %2$d</string>
+    <plurals name="next_milestone_chip">
+        <item quantity="one">Далее: %1$s через %2$d день</item>
+        <item quantity="few">Далее: %1$s через %2$d дня</item>
+        <item quantity="many">Далее: %1$s через %2$d дней</item>
+        <item quantity="other">Далее: %1$s через %2$d дня</item>
+    </plurals>
+    <string name="milestone_next_tag">ДАЛЕЕ</string>
+    <string name="story_start">Начало истории</string>
+    <string name="start_date_placeholder">самое начало</string>
+    <string name="view_day">День</string>
+    <string name="view_upcoming">Скоро</string>
+    <string name="no_events_on_day">В этот день событий нет</string>
+    <string name="select_day_hint">Выберите день, чтобы увидеть события</string>
+    <string name="upcoming_empty">В этом месяце больше ничего не предстоит</string>
+    <string name="today_action">Сегодня</string>
+    <string name="theme_studio">Студия темы</string>
+    <string name="theme_studio_subtitle">Живой предпросмотр, режим и палитра</string>
+    <string name="palette_title">Палитра</string>
+    <string name="palette_subtitle">Акцентный цвет всего приложения</string>
+    <string name="about_tagline">Каждый день вместе стоит помнить.</string>
+    <string name="open_source">Открытый исходный код</string>
+    <string name="widget_details">Детали виджета</string>
+    <string name="appearance">Оформление</string>
+    <string name="config_preview">Предпросмотр</string>
+    <string name="config_date_row_content_desc">Изменить дату начала</string>
+    <string name="delete_event_title">Удалить событие?</string>
+    <string name="delete_event_message">Это пользовательское событие будет удалено навсегда.</string>
+    <string name="delete">Удалить</string>
 </resources>

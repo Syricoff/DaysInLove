@@ -21,7 +21,8 @@ data class AppTheme(
 enum class ThemeMode(val displayName: String) {
     SYSTEM("System"),
     LIGHT("Light"),
-    DARK("Dark")
+    DARK("Dark"),
+    PITCH_BLACK("Pitch Black")
 }
 
 /**

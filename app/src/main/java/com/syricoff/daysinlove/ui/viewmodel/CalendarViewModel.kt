@@ -1,16 +1,18 @@
 package com.syricoff.daysinlove.ui.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.syricoff.daysinlove.data.CalendarExporter
 import com.syricoff.daysinlove.data.CalendarRepository
-import com.syricoff.daysinlove.data.GoogleCalendarHelper
 import com.syricoff.daysinlove.data.WidgetRepository
 import com.syricoff.daysinlove.domain.models.CalendarEvent
 import com.syricoff.daysinlove.domain.models.CustomEvent
 import com.syricoff.daysinlove.domain.models.EventCustomization
 import com.syricoff.daysinlove.domain.models.EventType
 import com.syricoff.daysinlove.domain.models.WidgetInfo
+import com.syricoff.daysinlove.ui.navigation.CalendarBadgeState
+import com.syricoff.daysinlove.util.DateUtils
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,21 +21,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 /**
  * ViewModel for CalendarScreen
  * Manages calendar state, events, and user customizations
  */
-class CalendarViewModel(context: Context) : ViewModel() {
-
-    // Use applicationContext to prevent memory leaks
-    private val appContext = context.applicationContext
-    private val widgetRepository = WidgetRepository(appContext)
-    private val calendarRepository = CalendarRepository(appContext)
+class CalendarViewModel(
+    private val widgetRepository: WidgetRepository,
+    private val calendarRepository: CalendarRepository,
+    private val calendarExporter: CalendarExporter
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalendarUiState())
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
+
+    private var loadEventsJob: Job? = null
+    private var selectDateJob: Job? = null
+    private var hasInitializedSelection = false
 
     init {
         loadWidgets()
@@ -48,14 +52,23 @@ class CalendarViewModel(context: Context) : ViewModel() {
             try {
                 widgetRepository.getAllWidgets().collect { widgets ->
                     _uiState.update { state ->
+                        val selected = state.selectedWidget
+                            ?.let { current ->
+                                widgets.find { it.widgetId == current.widgetId }
+                            }
+                            ?: widgets.firstOrNull()
                         state.copy(
                             widgets = widgets,
-                            selectedWidget = widgets.firstOrNull() ?: state.selectedWidget,
+                            selectedWidget = selected,
                             isLoading = false
                         )
                     }
                     // Load events for current month
                     loadEventsForCurrentMonth()
+                    if (!hasInitializedSelection) {
+                        hasInitializedSelection = true
+                        selectDate(LocalDate.now())
+                    }
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, error = e.message) }
@@ -69,6 +82,7 @@ class CalendarViewModel(context: Context) : ViewModel() {
     fun selectWidget(widget: WidgetInfo) {
         _uiState.update { it.copy(selectedWidget = widget, showAllWidgets = false) }
         loadEventsForCurrentMonth()
+        _uiState.value.selectedDate?.let { selectDate(it) }
     }
     
     /**
@@ -77,14 +91,43 @@ class CalendarViewModel(context: Context) : ViewModel() {
     fun selectAllWidgets() {
         _uiState.update { it.copy(showAllWidgets = true) }
         loadEventsForCurrentMonth()
+        _uiState.value.selectedDate?.let { selectDate(it) }
     }
 
     /**
      * Navigate to a specific month
      */
     fun navigateToMonth(yearMonth: YearMonth) {
-        _uiState.update { it.copy(currentMonth = yearMonth, selectedDate = null) }
-        loadEventsForMonth(yearMonth)
+        val today = LocalDate.now()
+        if (yearMonth == YearMonth.from(today)) {
+            _uiState.update {
+                it.copy(currentMonth = yearMonth, selectedDate = today)
+            }
+            loadEventsForMonth(yearMonth)
+            selectDate(today)
+        } else {
+            _uiState.update {
+                it.copy(
+                    currentMonth = yearMonth,
+                    selectedDate = null,
+                    selectedDateEvents = emptyList()
+                )
+            }
+            loadEventsForMonth(yearMonth)
+        }
+    }
+
+    /**
+     * Navigate to the current month and select today.
+     */
+    fun goToToday() {
+        val today = LocalDate.now()
+        val month = YearMonth.from(today)
+        if (month != _uiState.value.currentMonth) {
+            loadEventsForMonth(month)
+        }
+        _uiState.update { it.copy(currentMonth = month, selectedDate = today) }
+        selectDate(today)
     }
 
     /**
@@ -107,9 +150,9 @@ class CalendarViewModel(context: Context) : ViewModel() {
      * Select a specific date to view its events
      */
     fun selectDate(date: LocalDate) {
-        viewModelScope.launch {
-            val widgets = _uiState.value.selectedWidget?.let { listOf(it) }
-                ?: _uiState.value.widgets
+        selectDateJob?.cancel()
+        selectDateJob = viewModelScope.launch {
+            val widgets = currentWidgetFilter()
             val eventsForDate = calendarRepository.getEventsForDate(date, widgets)
             
             _uiState.update { state ->
@@ -151,9 +194,12 @@ class CalendarViewModel(context: Context) : ViewModel() {
         note: String?
     ) {
         viewModelScope.launch {
-            val customization = EventCustomization(
-                eventKey = event.eventKey,
-                customTitle = customTitle?.takeIf { it.isNotBlank() && it != event.originalTitle },
+            val existing = calendarRepository.getCustomization(event.eventKey)
+                ?: EventCustomization(eventKey = event.eventKey)
+            val customization = existing.copy(
+                customTitle = customTitle?.takeIf {
+                    it.isNotBlank() && it != event.originalTitle
+                },
                 note = note?.takeIf { it.isNotBlank() }
             )
             calendarRepository.saveCustomization(customization)
@@ -189,7 +235,7 @@ class CalendarViewModel(context: Context) : ViewModel() {
         widgetId: Int? = null
     ) {
         viewModelScope.launch {
-            val dateMillis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val dateMillis = DateUtils.localDateToEpochMillis(date)
             val event = calendarRepository.createCustomEvent(
                 widgetId = widgetId ?: _uiState.value.selectedWidget?.widgetId,
                 dateMillis = dateMillis,
@@ -226,65 +272,65 @@ class CalendarViewModel(context: Context) : ViewModel() {
     }
 
     /**
-     * Export event to Google Calendar
+     * Export event to Google Calendar.
+     *
+     * Events that were already exported are not opened again. The mark is
+     * stored only after the calendar app was launched successfully.
      */
     fun exportToGoogleCalendar(event: CalendarEvent): Boolean {
+        if (event.exportedAt != null) return false
+
         val widgetTitle = _uiState.value.widgets
             .find { it.widgetId == event.widgetId }
             ?.title
-        
-        return GoogleCalendarHelper.addEventToCalendar(appContext, event, widgetTitle)
-    }
 
-    /**
-     * Get the start date marker for calendar (for highlighting)
-     */
-    fun getStartDates(): List<Pair<Int, LocalDate>> {
-        return _uiState.value.widgets.map { widget ->
-            val date = java.time.Instant.ofEpochMilli(widget.startDateMillis)
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate()
-            widget.widgetId to date
+        val exported = calendarExporter.export(event, widgetTitle)
+        if (exported) {
+            viewModelScope.launch {
+                calendarRepository.markExported(event)
+                loadEventsForCurrentMonth()
+                _uiState.value.selectedDate?.let { selectDate(it) }
+            }
         }
-    }
-
-    /**
-     * Check if a date has events
-     */
-    fun hasEventsOnDate(date: LocalDate): Boolean {
-        val dayStart = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val dayEnd = date.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        
-        return _uiState.value.eventsForMonth.any { it.dateMillis in dayStart until dayEnd }
-    }
-
-    /**
-     * Get events for a specific date from cached month events
-     */
-    fun getEventsOnDate(date: LocalDate): List<CalendarEvent> {
-        val dayStart = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val dayEnd = date.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        
-        return _uiState.value.eventsForMonth.filter { it.dateMillis in dayStart until dayEnd }
+        return exported
     }
 
     private fun loadEventsForCurrentMonth() {
         loadEventsForMonth(_uiState.value.currentMonth)
     }
 
+    /**
+     * Widgets currently visible in the calendar: either all widgets when
+     * "All events" is selected, or just the selected widget.
+     */
+    private fun currentWidgetFilter(): List<WidgetInfo> {
+        val state = _uiState.value
+        return if (state.showAllWidgets) {
+            state.widgets
+        } else {
+            state.selectedWidget?.let { listOf(it) } ?: state.widgets
+        }
+    }
+
     private fun loadEventsForMonth(yearMonth: YearMonth) {
-        viewModelScope.launch {
+        loadEventsJob?.cancel()
+        loadEventsJob = viewModelScope.launch {
             try {
-                val widgets = if (_uiState.value.showAllWidgets) {
-                    _uiState.value.widgets
-                } else {
-                    _uiState.value.selectedWidget?.let { listOf(it) } ?: _uiState.value.widgets
-                }
-                val events = calendarRepository.getEventsForMonth(yearMonth, widgets)
+                val events = calendarRepository.getEventsForMonth(
+                    yearMonth,
+                    currentWidgetFilter()
+                )
                 
                 _uiState.update { state ->
                     state.copy(eventsForMonth = events, error = null)
                 }
+                CalendarBadgeState.set(
+                    events.any {
+                        DateUtils.epochMillisToLocalDate(it.dateMillis) == LocalDate.now()
+                    }
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message) }
             }
@@ -314,7 +360,10 @@ data class CalendarUiState(
     val hasWidgets: Boolean get() = widgets.isNotEmpty()
     
     val upcomingEvents: List<CalendarEvent>
-        get() = eventsForMonth
-            .filter { it.dateMillis >= System.currentTimeMillis() }
-            .take(5)
+        get() {
+            val today = LocalDate.now()
+            return eventsForMonth
+                .filter { DateUtils.epochMillisToLocalDate(it.dateMillis) >= today }
+                .take(5)
+        }
 }

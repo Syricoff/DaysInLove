@@ -1,9 +1,6 @@
 package com.syricoff.daysinlove.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -27,237 +24,184 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.syricoff.daysinlove.R
-import com.syricoff.daysinlove.data.AppPreferences
+import com.syricoff.daysinlove.data.AppContainer
 import com.syricoff.daysinlove.domain.models.CalendarEvent
+import com.syricoff.daysinlove.domain.models.CustomEvent
+import com.syricoff.daysinlove.domain.models.EventType
+import com.syricoff.daysinlove.domain.models.WidgetInfo
 import com.syricoff.daysinlove.ui.components.calendar.AddEventSheet
+import com.syricoff.daysinlove.ui.components.calendar.AgendaDateHeader
+import com.syricoff.daysinlove.ui.components.calendar.AgendaRow
 import com.syricoff.daysinlove.ui.components.calendar.CalendarGrid
 import com.syricoff.daysinlove.ui.components.calendar.CalendarHeader
-import com.syricoff.daysinlove.ui.components.calendar.EventCard
 import com.syricoff.daysinlove.ui.components.calendar.EventDetailSheet
+import com.syricoff.daysinlove.ui.components.common.AppEmptyState
+import com.syricoff.daysinlove.ui.components.common.AppLoadingIndicator
+import com.syricoff.daysinlove.ui.components.common.SectionCard
+import com.syricoff.daysinlove.ui.theme.FloatingToolbarBottomPadding
+import com.syricoff.daysinlove.ui.theme.FloatingToolbarFabPadding
+import com.syricoff.daysinlove.ui.viewmodel.CalendarUiState
 import com.syricoff.daysinlove.ui.viewmodel.CalendarViewModel
 import com.syricoff.daysinlove.ui.viewmodel.ViewModelFactory
+import com.syricoff.daysinlove.util.DateUtils
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+private enum class CalendarViewMode { DAY, UPCOMING }
 
 /**
- * Calendar screen showing important dates and allowing notes
- * Uses Material Design 3 components following existing app patterns
+ * Calendar with an always-visible month grid and a Day / Upcoming agenda below.
+ * The grid remains the at-a-glance anchor; the agenda is the primary content.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun CalendarScreen(appPreferences: AppPreferences) {
-    val context = LocalContext.current
-    val viewModel: CalendarViewModel = viewModel(
-        factory = ViewModelFactory(context, appPreferences)
-    )
-    
-    val uiState by viewModel.uiState.collectAsState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+fun CalendarScreen(container: AppContainer) {
+    val viewModel: CalendarViewModel = viewModel(factory = ViewModelFactory(container))
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    
-    // Sheet states
+
     var showEventDetailSheet by remember { mutableStateOf(false) }
     var showAddEventSheet by remember { mutableStateOf(false) }
     var selectedEventForDetail by remember { mutableStateOf<CalendarEvent?>(null) }
     var dateForNewEvent by remember { mutableStateOf<LocalDate?>(null) }
-    
-    // Widget selector dropdown
     var showWidgetSelector by remember { mutableStateOf(false) }
-    
-    // Pager state for month navigation
-    val initialPage = 500 // Start in the middle to allow going back
+    var viewMode by rememberSaveable { mutableStateOf(CalendarViewMode.DAY) }
+
+    val baseMonth = remember { YearMonth.now() }
+    val initialPage = 500
     val pagerState = rememberPagerState(initialPage = initialPage) { 1000 }
-    
-    // Sync pager with viewModel
+
     LaunchedEffect(pagerState.currentPage) {
         val monthOffset = pagerState.currentPage - initialPage
-        val targetMonth = YearMonth.now().plusMonths(monthOffset.toLong())
+        val targetMonth = baseMonth.plusMonths(monthOffset.toLong())
         if (targetMonth != uiState.currentMonth) {
             viewModel.navigateToMonth(targetMonth)
         }
     }
-    
-    // Get start dates for highlighting
-    val startDates = remember(uiState.widgets) {
-        uiState.widgets.map { widget ->
-            java.time.Instant.ofEpochMilli(widget.startDateMillis)
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate()
+
+    val startDates = remember(uiState.widgets, uiState.selectedWidget, uiState.showAllWidgets) {
+        val relevantWidgets = if (uiState.showAllWidgets) {
+            uiState.widgets
+        } else {
+            listOfNotNull(uiState.selectedWidget)
+        }
+        relevantWidgets.map { widget ->
+            DateUtils.epochMillisToLocalDate(widget.startDateMillis)
         }
     }
-    
+
+    val upcomingGroups = remember(uiState.eventsForMonth, uiState.selectedDate) {
+        val today = LocalDate.now()
+        uiState.eventsForMonth
+            .filter { DateUtils.epochMillisToLocalDate(it.dateMillis) >= today }
+            .sortedBy { it.dateMillis }
+            .groupBy { DateUtils.epochMillisToLocalDate(it.dateMillis) }
+            .toSortedMap()
+            .toList()
+    }
+
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    if (uiState.widgets.size > 1) {
-                        // Show widget selector if multiple widgets
-                        TextButton(
-                            onClick = { showWidgetSelector = true }
-                        ) {
-                            Text(
-                                text = if (uiState.showAllWidgets) 
-                                    stringResource(R.string.tab_all_events) 
-                                else 
-                                    uiState.selectedWidget?.title ?: stringResource(R.string.tab_calendar),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = stringResource(R.string.select_widget),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        
-                        DropdownMenu(
-                            expanded = showWidgetSelector,
-                            onDismissRequest = { showWidgetSelector = false }
-                        ) {
-                            // "All events" option
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.tab_all_events)) },
-                                onClick = {
-                                    viewModel.selectAllWidgets()
-                                    showWidgetSelector = false
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.SelectAll,
-                                        contentDescription = null
-                                    )
-                                },
-                                trailingIcon = if (uiState.showAllWidgets) {
-                                    { Icon(Icons.Default.Check, null) }
-                                } else null
-                            )
-                            
-                            HorizontalDivider()
-                            
-                            uiState.widgets.forEach { widget ->
-                                DropdownMenuItem(
-                                    text = { Text(widget.title) },
-                                    onClick = {
-                                        viewModel.selectWidget(widget)
-                                        showWidgetSelector = false
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            painter = painterResource(widget.icon.resId),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    },
-                                    trailingIcon = if (!uiState.showAllWidgets && widget == uiState.selectedWidget) {
-                                        { Icon(Icons.Default.Check, null) }
-                                    } else null
-                                )
-                            }
-                        }
-                    } else {
-                        Text(
-                            text = stringResource(R.string.calendar_title),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+            CalendarTopBar(
+                uiState = uiState,
+                showWidgetSelector = showWidgetSelector,
+                onShowWidgetSelector = { showWidgetSelector = true },
+                onDismissWidgetSelector = { showWidgetSelector = false },
+                onSelectAllWidgets = {
+                    viewModel.selectAllWidgets()
+                    showWidgetSelector = false
                 },
-                actions = {
-                    IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.refresh)
-                        )
-                    }
+                onSelectWidget = { widget ->
+                    viewModel.selectWidget(widget)
+                    showWidgetSelector = false
                 },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface
-                )
+                onRefresh = { viewModel.refresh() }
             )
         },
         floatingActionButton = {
-            if (uiState.hasWidgets && uiState.selectedDate != null) {
-                FloatingActionButton(
+            if (uiState.hasWidgets) {
+                ExtendedFloatingActionButton(
                     onClick = {
-                        dateForNewEvent = uiState.selectedDate
+                        dateForNewEvent = uiState.selectedDate ?: LocalDate.now()
                         showAddEventSheet = true
                     },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.add_event)) },
+                    modifier = Modifier.padding(bottom = FloatingToolbarFabPadding),
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_event))
-                }
+                )
             }
         }
     ) { paddingValues ->
         when {
             uiState.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-            
-            !uiState.hasWidgets -> {
-                EmptyCalendarState(
+                AppLoadingIndicator(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
                 )
             }
-            
+
+            !uiState.hasWidgets -> {
+                AppEmptyState(
+                    icon = Icons.Default.CalendarMonth,
+                    title = stringResource(R.string.no_widgets_title),
+                    message = stringResource(R.string.no_widgets_message),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                )
+            }
+
             else -> {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues),
-                    contentPadding = PaddingValues(bottom = 88.dp)
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = FloatingToolbarBottomPadding + 88.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Calendar header with month navigation
                     item {
                         CalendarHeader(
                             currentMonth = uiState.currentMonth,
@@ -271,16 +215,23 @@ fun CalendarScreen(appPreferences: AppPreferences) {
                                     pagerState.animateScrollToPage(pagerState.currentPage + 1)
                                 }
                             },
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            showToday = uiState.currentMonth != YearMonth.now(),
+                            onToday = {
+                                val monthOffset = ChronoUnit.MONTHS.between(
+                                    baseMonth,
+                                    YearMonth.now()
+                                ).toInt()
+                                scope.launch {
+                                    pagerState.animateScrollToPage(initialPage + monthOffset)
+                                }
+                                viewModel.goToToday()
+                            }
                         )
                     }
-                    
-                    // Calendar grid with pager for swiping
+
                     item {
                         Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             ),
@@ -290,93 +241,118 @@ fun CalendarScreen(appPreferences: AppPreferences) {
                                 state = pagerState,
                                 modifier = Modifier.fillMaxWidth()
                             ) { page ->
-                                val monthOffset = page - initialPage
-                                val displayMonth = YearMonth.now().plusMonths(monthOffset.toLong())
-                                
+                                val displayMonth = baseMonth.plusMonths((page - initialPage).toLong())
                                 CalendarGrid(
                                     yearMonth = displayMonth,
-                                    selectedDate = if (displayMonth == uiState.currentMonth) uiState.selectedDate else null,
-                                    events = if (displayMonth == uiState.currentMonth) uiState.eventsForMonth else emptyList(),
+                                    selectedDate = if (displayMonth == uiState.currentMonth) {
+                                        uiState.selectedDate
+                                    } else {
+                                        null
+                                    },
+                                    events = if (displayMonth == uiState.currentMonth) {
+                                        uiState.eventsForMonth
+                                    } else {
+                                        emptyList()
+                                    },
                                     startDates = startDates,
-                                    onDateSelected = { date ->
-                                        viewModel.selectDate(date)
-                                    },
-                                    modifier = Modifier.padding(12.dp)
+                                    onDateSelected = viewModel::selectDate,
+                                    modifier = Modifier.padding(10.dp)
                                 )
                             }
                         }
                     }
-                    
-                    // Selected date events
-                    if (uiState.selectedDate != null && uiState.selectedDateEvents.isNotEmpty()) {
-                        item {
-                            Spacer(modifier = Modifier.height(24.dp))
-                            
-                            Text(
-                                text = stringResource(R.string.events_on_day),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 24.dp)
-                            )
-                            
-                            Spacer(modifier = Modifier.height(12.dp))
-                        }
-                        
-                        items(
-                            items = uiState.selectedDateEvents,
-                            key = { it.id }
-                        ) { event ->
-                            AnimatedVisibility(
-                                visible = true,
-                                enter = fadeIn() + slideInVertically { it / 2 }
-                            ) {
-                                EventCard(
-                                    event = event,
-                                    onClick = {
-                                        selectedEventForDetail = event
-                                        showEventDetailSheet = true
-                                    },
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                                )
+
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        CalendarViewToggle(
+                            selected = viewMode,
+                            onSelect = { viewMode = it }
+                        )
+                    }
+
+                    when (viewMode) {
+                        CalendarViewMode.DAY -> {
+                            val date = uiState.selectedDate
+                            if (date == null) {
+                                item {
+                                    SectionCard(modifier = Modifier.padding(top = 8.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.select_day_hint),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            } else if (uiState.selectedDateEvents.isEmpty()) {
+                                item {
+                                    SectionCard(modifier = Modifier.padding(top = 8.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.no_events_on_day),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            } else {
+                                item {
+                                    AgendaDateHeader(
+                                        date = date,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                }
+                                items(
+                                    items = uiState.selectedDateEvents,
+                                    key = { "day_${it.id}" }
+                                ) { event ->
+                                    AgendaRow(
+                                        event = event,
+                                        onClick = {
+                                            selectedEventForDetail = event
+                                            showEventDetailSheet = true
+                                        }
+                                    )
+                                }
                             }
                         }
-                    }
-                    
-                    // Upcoming events section
-                    if (uiState.upcomingEvents.isNotEmpty()) {
-                        item {
-                            Spacer(modifier = Modifier.height(24.dp))
-                            
-                            Text(
-                                text = stringResource(R.string.upcoming_events),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 24.dp)
-                            )
-                            
-                            Spacer(modifier = Modifier.height(12.dp))
-                        }
-                        
-                        items(
-                            items = uiState.upcomingEvents,
-                            key = { "upcoming_${it.id}" }
-                        ) { event ->
-                            EventCard(
-                                event = event,
-                                onClick = {
-                                    selectedEventForDetail = event
-                                    showEventDetailSheet = true
-                                },
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                            )
+
+                        CalendarViewMode.UPCOMING -> {
+                            if (upcomingGroups.isEmpty()) {
+                                item {
+                                    SectionCard(modifier = Modifier.padding(top = 8.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.upcoming_empty),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            } else {
+                                upcomingGroups.forEach { (date, events) ->
+                                    stickyHeader(key = "header_$date") {
+                                        AgendaDateHeader(date = date)
+                                    }
+                                    items(
+                                        items = events,
+                                        key = { "upcoming_${date}_${it.id}" }
+                                    ) { event ->
+                                        AgendaRow(
+                                            event = event,
+                                            onClick = {
+                                                selectedEventForDetail = event
+                                                showEventDetailSheet = true
+                                            },
+                                            modifier = Modifier.padding(bottom = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-    
-    // Event detail bottom sheet
+
     if (showEventDetailSheet && selectedEventForDetail != null) {
         EventDetailSheet(
             event = selectedEventForDetail!!,
@@ -385,21 +361,51 @@ fun CalendarScreen(appPreferences: AppPreferences) {
                 selectedEventForDetail = null
             },
             onSave = { customTitle, note ->
-                viewModel.saveEventCustomization(
-                    event = selectedEventForDetail!!,
-                    customTitle = customTitle,
-                    note = note
-                )
+                val event = selectedEventForDetail!!
+                if (event.type == EventType.CUSTOM) {
+                    viewModel.updateCustomEvent(
+                        CustomEvent(
+                            id = event.id,
+                            widgetId = event.widgetId,
+                            dateMillis = event.dateMillis,
+                            title = customTitle ?: event.originalTitle,
+                            note = note,
+                            googleCalendarEventId = event.googleCalendarEventId,
+                            exportedAt = event.exportedAt
+                        )
+                    )
+                } else {
+                    viewModel.saveEventCustomization(
+                        event = event,
+                        customTitle = customTitle,
+                        note = note
+                    )
+                }
                 showEventDetailSheet = false
                 selectedEventForDetail = null
             },
             onExportToCalendar = {
-                viewModel.exportToGoogleCalendar(selectedEventForDetail!!)
+                selectedEventForDetail?.let { event ->
+                    val exported = viewModel.exportToGoogleCalendar(event)
+                    if (exported) {
+                        selectedEventForDetail = event.copy(
+                            exportedAt = System.currentTimeMillis()
+                        )
+                    }
+                }
+            },
+            onDelete = {
+                selectedEventForDetail?.let { event ->
+                    if (event.type == EventType.CUSTOM) {
+                        viewModel.deleteCustomEvent(event.id)
+                    }
+                }
+                showEventDetailSheet = false
+                selectedEventForDetail = null
             }
         )
     }
-    
-    // Add event bottom sheet
+
     if (showAddEventSheet && dateForNewEvent != null) {
         AddEventSheet(
             date = dateForNewEvent!!,
@@ -421,35 +427,146 @@ fun CalendarScreen(appPreferences: AppPreferences) {
 }
 
 @Composable
-private fun EmptyCalendarState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.CalendarMonth,
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = stringResource(R.string.no_widgets_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Text(
-            text = stringResource(R.string.no_widgets_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+private fun CalendarViewToggle(
+    selected: CalendarViewMode,
+    onSelect: (CalendarViewMode) -> Unit
+) {
+    val modes = listOf(CalendarViewMode.DAY, CalendarViewMode.UPCOMING)
+
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        modes.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = selected == mode,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+                label = {
+                    Text(
+                        stringResource(
+                            if (mode == CalendarViewMode.DAY) {
+                                R.string.view_day
+                            } else {
+                                R.string.view_upcoming
+                            }
+                        ),
+                        style = MaterialTheme.typography.labelLargeEmphasized
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalendarTopBar(
+    uiState: CalendarUiState,
+    showWidgetSelector: Boolean,
+    onShowWidgetSelector: () -> Unit,
+    onDismissWidgetSelector: () -> Unit,
+    onSelectAllWidgets: () -> Unit,
+    onSelectWidget: (WidgetInfo) -> Unit,
+    onRefresh: () -> Unit
+) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.calendar_title),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onRefresh) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.refresh)
+                    )
+                }
+            }
+
+            if (uiState.widgets.size > 1) {
+                Box {
+                    AssistChip(
+                        onClick = onShowWidgetSelector,
+                        label = {
+                            Text(
+                                text = if (uiState.showAllWidgets) {
+                                    stringResource(R.string.tab_all_events)
+                                } else {
+                                    uiState.selectedWidget?.title
+                                        ?: stringResource(R.string.tab_calendar)
+                                }
+                            )
+                        },
+                        leadingIcon = {
+                            val selected = uiState.selectedWidget
+                            if (!uiState.showAllWidgets && selected != null) {
+                                Icon(
+                                    painter = painterResource(selected.icon.resId),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.SelectAll,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        },
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = stringResource(R.string.select_widget)
+                            )
+                        }
+                    )
+
+                    DropdownMenu(
+                        expanded = showWidgetSelector,
+                        onDismissRequest = onDismissWidgetSelector
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tab_all_events)) },
+                            onClick = onSelectAllWidgets,
+                            leadingIcon = {
+                                Icon(Icons.Default.SelectAll, contentDescription = null)
+                            },
+                            trailingIcon = if (uiState.showAllWidgets) {
+                                { Icon(Icons.Default.Check, null) }
+                            } else null
+                        )
+
+                        HorizontalDivider()
+
+                        uiState.widgets.forEach { widget ->
+                            DropdownMenuItem(
+                                text = { Text(widget.title) },
+                                onClick = { onSelectWidget(widget) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(widget.icon.resId),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                },
+                                trailingIcon = if (
+                                    !uiState.showAllWidgets && widget == uiState.selectedWidget
+                                ) {
+                                    { Icon(Icons.Default.Check, null) }
+                                } else null
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

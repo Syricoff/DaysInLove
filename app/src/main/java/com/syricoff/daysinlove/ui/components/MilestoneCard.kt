@@ -8,7 +8,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -24,8 +23,7 @@ fun MilestoneCard(
     isPast: Boolean,
     currentTimeMillis: Long
 ) {
-    val context = LocalContext.current
-    val daysUntil = ((milestone.dateMillis - currentTimeMillis) / (24 * 60 * 60 * 1000)).toInt()
+    val daysUntil = DateUtils.daysBetween(currentTimeMillis, milestone.dateMillis).toInt()
     
     // Calculate display name locally using resources
     val displayName = when (milestone.type) {
@@ -50,29 +48,27 @@ fun MilestoneCard(
              pluralStringResource(R.plurals.milestone_years, milestone.multiplier, milestone.multiplier)
     }
 
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isPast) 
-                MaterialTheme.colorScheme.surfaceVariant
-            else 
-                MaterialTheme.colorScheme.secondaryContainer
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp
-        ),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (isPast) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.95f)
+        },
+        tonalElevation = if (isPast) 0.dp else 1.dp,
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Milestone icon
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.extraLarge,
                 color = if (isPast)
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f)
                 else

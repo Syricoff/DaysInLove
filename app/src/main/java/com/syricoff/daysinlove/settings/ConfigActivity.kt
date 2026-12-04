@@ -7,47 +7,49 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,23 +64,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.compose.runtime.collectAsState
-import com.syricoff.daysinlove.data.AppPreferences
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.syricoff.daysinlove.DaysInLoveApp
 import com.syricoff.daysinlove.R
-import com.syricoff.daysinlove.data.AppTheme
 import com.syricoff.daysinlove.data.ColorSchemeType
-import com.syricoff.daysinlove.data.ThemeMode
+import com.syricoff.daysinlove.data.WidgetDesign
 import com.syricoff.daysinlove.data.WidgetIcon
 import com.syricoff.daysinlove.data.WidgetPreferences
-import com.syricoff.daysinlove.ui.components.AppHeader
-import com.syricoff.daysinlove.ui.theme.DaysInLoveTheme
 import com.syricoff.daysinlove.ui.components.WidgetPreview
+import com.syricoff.daysinlove.ui.components.common.AppLoadingIndicator
+import com.syricoff.daysinlove.ui.components.common.ExpressiveTopAppBar
+import com.syricoff.daysinlove.ui.components.common.SectionCard
+import com.syricoff.daysinlove.ui.components.settings.ColorSchemePicker
+import com.syricoff.daysinlove.ui.theme.AppShapes
+import com.syricoff.daysinlove.ui.theme.AppTypography
+import com.syricoff.daysinlove.ui.theme.DaysInLoveTheme
+import com.syricoff.daysinlove.ui.theme.getStaticColorScheme
 import com.syricoff.daysinlove.util.DateUtils
+import com.syricoff.daysinlove.util.HapticUtil
 import com.syricoff.daysinlove.widget.DayCounterWidget
 import kotlinx.coroutines.launch
 
@@ -87,42 +99,39 @@ class ConfigActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val appWidgetId =
-                intent?.extras?.getInt(
-                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                        AppWidgetManager.INVALID_APPWIDGET_ID
-                )
-                        ?: AppWidgetManager.INVALID_APPWIDGET_ID
+            intent?.extras?.getInt(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
+            )
+                ?: AppWidgetManager.INVALID_APPWIDGET_ID
 
-        // Handle invalid widget ID - Requirement 5.1
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             setResult(RESULT_CANCELED)
             finish()
             return
         }
 
-        // Set default result to CANCELED in case user backs out
         setResult(
-                RESULT_CANCELED,
-                Intent().apply { putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId) }
+            RESULT_CANCELED,
+            Intent().apply { putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId) }
         )
 
         enableEdgeToEdge()
 
         setContent {
-            // Use app theme from preferences
-            val appPreferences = remember { AppPreferences(this) }
-            val themeState by appPreferences.themeFlow.collectAsState(initial = null)
-            
+            val appPreferences = (application as DaysInLoveApp).container.appPreferences
+            val themeState by appPreferences.themeFlow.collectAsStateWithLifecycle(initialValue = null)
+
             themeState?.let { theme ->
                 DaysInLoveTheme(appTheme = theme) {
                     ConfigScreen(
                         appWidgetId = appWidgetId,
                         onSave = { widgetId ->
                             setResult(
-                                    RESULT_OK,
-                                    Intent().apply {
-                                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                                    }
+                                RESULT_OK,
+                                Intent().apply {
+                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                                }
                             )
                             finish()
                         },
@@ -143,360 +152,469 @@ fun ConfigScreen(appWidgetId: Int, onSave: (Int) -> Unit, onCancel: () -> Unit) 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // State for title input
     var title by remember { mutableStateOf("") }
     var titleError by remember { mutableStateOf(false) }
-
-    // State for date selection (epoch millis)
-    var selectedDateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
-    // State for date picker dialog visibility
+    var selectedDateMillis by remember { mutableLongStateOf(DateUtils.startOfTodayMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
-
-    // State for icon selection
     var selectedIcon by remember { mutableStateOf(WidgetIcon.HEART) }
-
-    // State for theme selection
     var selectedTheme by remember { mutableStateOf(ColorSchemeType.MONET) }
-
-    // State for loading existing configuration
+    var selectedDesign by remember { mutableStateOf(WidgetDesign.CLASSIC) }
     var isLoading by remember { mutableStateOf(true) }
 
-    // Load existing configuration on open - Requirement 5.3
+    val isDark = isSystemInDarkTheme()
+    val previewScheme = when (selectedTheme) {
+        ColorSchemeType.MONET -> if (isDark) {
+            dynamicDarkColorScheme(context)
+        } else {
+            dynamicLightColorScheme(context)
+        }
+        else -> getStaticColorScheme(selectedTheme, isDark)
+    }
+
     LaunchedEffect(appWidgetId) {
         val config = WidgetPreferences.getConfig(context, appWidgetId)
         title = config.title
         selectedDateMillis = config.startDateMillis
         selectedIcon = config.icon
         selectedTheme = config.theme
+        selectedDesign = config.design
         isLoading = false
     }
 
-    Scaffold(topBar = { AppHeader(title = stringResource(R.string.configure_widget_title)) }) { paddingValues ->
-        Surface(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+    val saveConfig: () -> Unit = {
+        if (title.isBlank()) {
+            titleError = true
+        } else {
+            scope.launch {
+                val config = WidgetPreferences.WidgetConfig(
+                    title = title.trim(),
+                    startDateMillis = DateUtils.localDateToEpochMillis(
+                        DateUtils.epochMillisToLocalDate(selectedDateMillis)
+                    ),
+                    icon = selectedIcon,
+                    theme = selectedTheme,
+                    design = selectedDesign
+                )
+                updateWidget(context, appWidgetId, config)
+                onSave(appWidgetId)
+            }
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            ExpressiveTopAppBar(
+                title = stringResource(R.string.configure_widget_title),
+                isLarge = false,
+                navigationIcon = {
+                    IconButton(onClick = onCancel) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cancel)
+                        )
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            if (!isLoading) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 10.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .imePadding()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onCancel) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        androidx.compose.material3.Button(onClick = saveConfig) {
+                            Text(stringResource(R.string.save))
+                        }
+                    }
                 }
             }
-
+        }
+    ) { paddingValues ->
+        if (isLoading) {
+            AppLoadingIndicator(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            )
+        } else {
             AnimatedVisibility(
                 visible = !isLoading,
                 enter = fadeIn() + slideInVertically { it / 10 }
             ) {
                 Column(
-                        modifier =
-                                Modifier.fillMaxSize()
-                                        .padding(16.dp)
-                                        .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                // Widget Preview
-                DaysInLoveTheme(
-                    appTheme = AppTheme(
-                        themeMode = ThemeMode.SYSTEM,
-                        colorScheme = selectedTheme
-                    )
-                ) {
-                    WidgetPreview(
-                        title = title.ifBlank { WidgetPreferences.DEFAULT_TITLE },
-                        startDateMillis = selectedDateMillis,
-                        icon = selectedIcon
-                    )
-                }
+                    SectionCard(
+                        title = stringResource(R.string.config_preview),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        MaterialTheme(
+                            colorScheme = previewScheme,
+                            typography = AppTypography,
+                            shapes = AppShapes
+                        ) {
+                            WidgetPreview(
+                                title = title.ifBlank {
+                                    stringResource(R.string.widget_default_title_text)
+                                },
+                                startDateMillis = selectedDateMillis,
+                                icon = selectedIcon,
+                                design = selectedDesign,
+                                showLabel = false
+                            )
+                        }
+                    }
 
-                // Title input field with validation - Requirement 2.1
-                OutlinedTextField(
-                        value = title,
-                        onValueChange = {
-                            title = it
-                            titleError = it.isBlank()
-                        },
-                        label = { Text(stringResource(R.string.config_title_label)) },
-                        placeholder = { Text(stringResource(R.string.config_title_placeholder)) },
-                        isError = titleError,
-                        supportingText =
-                                if (titleError) {
-                                    { Text(stringResource(R.string.config_title_error)) }
-                                } else null,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                )
-
-                // Date picker button with current date display - Requirement 3.1
-                Column {
-                    Text(
-                            text = stringResource(R.string.config_start_date),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                            onClick = { showDatePicker = true },
+                    SectionCard(
+                        title = stringResource(R.string.widget_details),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = {
+                                title = it
+                                titleError = it.isBlank()
+                            },
+                            label = { Text(stringResource(R.string.config_title_label)) },
+                            placeholder = { Text(stringResource(R.string.config_title_placeholder)) },
+                            isError = titleError,
+                            supportingText = if (titleError) {
+                                { Text(stringResource(R.string.config_title_error)) }
+                            } else null,
+                            singleLine = true,
                             modifier = Modifier.fillMaxWidth()
-                    ) { Text(DateUtils.formatDate(selectedDateMillis)) }
-                }
+                        )
 
-                // Icon selector
-                Column {
-                    Text(
+                        Surface(
+                            onClick = { showDatePicker = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.config_start_date),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = DateUtils.formatDate(selectedDateMillis),
+                                        style = MaterialTheme.typography.bodyLargeEmphasized,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.config_date_row_content_desc),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    SectionCard(
+                        title = stringResource(R.string.appearance),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Text(
                             text = stringResource(R.string.config_icon),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LazyRow(
+                        )
+                        LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(WidgetIcon.entries) { icon ->
-                            IconSelectionCard(
+                        ) {
+                            items(WidgetIcon.entries) { icon ->
+                                IconSelectionCard(
                                     icon = icon,
                                     isSelected = selectedIcon == icon,
                                     onClick = { selectedIcon = icon }
-                            )
+                                )
+                            }
                         }
-                    }
-                }
 
-                // Theme selector
-                Column {
-                    Text(
-                        text = stringResource(R.string.config_theme),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        Text(
+                            text = stringResource(R.string.config_design),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            WidgetDesign.entries.forEach { design ->
+                                DesignOptionTile(
+                                    design = design,
+                                    isSelected = selectedDesign == design,
+                                    onClick = { selectedDesign = design },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = stringResource(R.string.config_theme),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ColorSchemePicker(
+                            currentScheme = selectedTheme,
+                            onSchemeSelected = { selectedTheme = it },
+                            columns = 3,
+                            isDark = isDark
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(ColorSchemeType.entries) { theme ->
-                            SmallColorSchemeItem(
-                                theme = theme,
-                                isSelected = selectedTheme == theme,
-                                onClick = { selectedTheme = theme }
-                            )
-                        }
-                    }
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Save and Cancel buttons
-                Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                            onClick = {
-                                // Validate inputs
-                                if (title.isBlank()) {
-                                    titleError = true
-                                    return@Button
-                                }
-
-                                // Save configuration and update widget
-                                scope.launch {
-                                    val config =
-                                            WidgetPreferences.WidgetConfig(
-                                                    title = title.trim(),
-                                                    startDateMillis = selectedDateMillis,
-                                                    icon = selectedIcon,
-                                                    theme = selectedTheme
-                                            )
-                                    updateWidget(context, appWidgetId, config)
-                                    onSave(appWidgetId)
-                                }
-                            },
-                            enabled = !isLoading
-                    ) { Text(stringResource(R.string.save)) }
-                }
-            }
             }
         }
     }
 
-    // Date picker dialog - Requirement 3.1, 3.2
     if (showDatePicker) {
-        val datePickerState =
-                rememberDatePickerState(initialSelectedDateMillis = selectedDateMillis)
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = DateUtils.localDateToDatePickerMillis(
+                DateUtils.epochMillisToLocalDate(selectedDateMillis)
+            )
+        )
 
         DatePickerDialog(
-                onDismissRequest = { showDatePicker = false },
-                confirmButton = {
-                    TextButton(
-                            onClick = {
-                                datePickerState.selectedDateMillis?.let { selectedDateMillis = it }
-                                showDatePicker = false
-                            }
-                    ) { Text(stringResource(R.string.ok_button)) }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = { 
-                            showDatePicker = false 
-                            }
-                    ) { Text(stringResource(R.string.cancel)) }
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { utcMillis ->
+                            selectedDateMillis = DateUtils.localDateToEpochMillis(
+                                DateUtils.datePickerMillisToLocalDate(utcMillis)
+                            )
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text(stringResource(R.string.ok_button)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.cancel))
                 }
+            }
         ) { DatePicker(state = datePickerState) }
     }
 }
 
 @Composable
 private fun IconSelectionCard(icon: WidgetIcon, isSelected: Boolean, onClick: () -> Unit) {
-    Card(
-            onClick = onClick,
-            modifier = Modifier.size(64.dp),
-            colors =
-                    CardDefaults.cardColors(
-                            containerColor =
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surface
-                    ),
-            border =
-                    if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                    else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(60.dp),
+        shape = MaterialTheme.shapes.large,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = if (isSelected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+        ),
+        contentColor = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
     ) {
-        Column(
-                modifier = Modifier.fillMaxSize().padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-        ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
-                    painter = painterResource(id = icon.resId),
-                    contentDescription = stringResource(when(icon) {
+                painter = painterResource(id = icon.resId),
+                contentDescription = stringResource(
+                    when (icon) {
                         WidgetIcon.HEART -> R.string.icon_heart
                         WidgetIcon.RING -> R.string.icon_ring
                         WidgetIcon.INFINITY -> R.string.icon_infinity
                         WidgetIcon.STAR -> R.string.icon_star
                         WidgetIcon.CAKE -> R.string.icon_cake
-                    }),
-                    modifier = Modifier.size(32.dp),
-                    tint =
-                            if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface
+                    }
+                ),
+                modifier = Modifier.size(30.dp)
             )
         }
     }
 }
 
 @Composable
-private fun SmallColorSchemeItem(
-    theme: ColorSchemeType,
+private fun DesignOptionTile(
+    design: WidgetDesign,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val (c1, c2, c3) = when (theme) {
-        ColorSchemeType.MONET -> Triple(
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.secondary,
-            MaterialTheme.colorScheme.tertiary
-        )
-        ColorSchemeType.BLUE -> Triple(Color(0xFF0061A4), Color(0xFF535F70), Color(0xFF6B5778))
-        ColorSchemeType.GREEN -> Triple(Color(0xFF006E1C), Color(0xFF526350), Color(0xFF39656B))
-        ColorSchemeType.RED -> Triple(Color(0xFFBF0031), Color(0xFF775656), Color(0xFF755A2F))
-        ColorSchemeType.PURPLE -> Triple(Color(0xFF6750A4), Color(0xFF625B71), Color(0xFF7D5260))
-        ColorSchemeType.PINK -> Triple(Color(0xFFD8628E), Color(0xFF9C6B7C), Color(0xFF7D6B5C))
-    }
+    val view = LocalView.current
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(72.dp)
-    ) {
-        Card(
-            onClick = onClick,
-            modifier = Modifier
-                .size(60.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-            )
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                // Color circle
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(c1)
-                    )
-                    Box(
-                        Modifier
-                            .size(18.dp)
-                            .background(c2)
-                            .align(Alignment.BottomStart)
-                    )
-                    Box(
-                        Modifier
-                            .size(18.dp)
-                            .background(c3)
-                            .align(Alignment.BottomEnd)
-                    )
-                }
-                
-                // Checkmark
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                .padding(4.dp)
-                        )
-                    }
-                }
+    Surface(
+        modifier = modifier.selectable(
+            selected = isSelected,
+            role = Role.RadioButton,
+            onClick = {
+                HapticUtil.performLightHaptic(view)
+                onClick()
             }
-        }
-        
-        Spacer(modifier = Modifier.height(4.dp))
-        
-        Text(
-            text = stringResource(when(theme) {
-                ColorSchemeType.MONET -> R.string.color_monet
-                ColorSchemeType.BLUE -> R.string.color_blue
-                ColorSchemeType.GREEN -> R.string.color_green
-                ColorSchemeType.RED -> R.string.color_red
-                ColorSchemeType.PURPLE -> R.string.color_purple
-                ColorSchemeType.PINK -> R.string.color_pink
-            }),
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        ),
+        shape = MaterialTheme.shapes.large,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        contentColor = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = if (isSelected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+            }
         )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DesignGlyph(design = design, isSelected = isSelected)
+            Text(
+                text = stringResource(design.labelResId),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
-/**
- * Updates the widget state and triggers refresh
- */
-private suspend fun updateWidget(
-        context: android.content.Context,
-        appWidgetId: Int,
-        config: WidgetPreferences.WidgetConfig
-) {
-    // Save configuration using WidgetPreferences
-    WidgetPreferences.saveConfig(context, appWidgetId, config)
+@Composable
+private fun DesignGlyph(design: WidgetDesign, isSelected: Boolean) {
+    val accent = if (isSelected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)),
+        contentAlignment = Alignment.Center
+    ) {
+        when (design) {
+            WidgetDesign.CLASSIC ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "00",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
 
-    // Trigger widget update to reflect new state
+            WidgetDesign.MINIMAL ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "00",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = accent
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(14.dp)
+                            .height(2.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(accent)
+                    )
+                }
+
+            WidgetDesign.SPLIT ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "00",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = accent
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(14.dp)
+                            .background(MaterialTheme.colorScheme.outline)
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(accent)
+                    )
+                }
+        }
+    }
+}
+
+private suspend fun updateWidget(
+    context: android.content.Context,
+    appWidgetId: Int,
+    config: WidgetPreferences.WidgetConfig
+) {
+    WidgetPreferences.saveConfig(context, appWidgetId, config)
     val glanceManager = GlanceAppWidgetManager(context)
     val glanceId = glanceManager.getGlanceIdBy(appWidgetId)
     DayCounterWidget().update(context, glanceId)

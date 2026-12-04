@@ -73,28 +73,48 @@ object MilestoneCalculator {
     
     /**
      * Calculates all milestones from a start date.
+     *
      * Includes:
-     * - 1 Month
-     * - 6 Months
-     * - Every 6 months thereafter (1 Year, 1.5 Years, etc.) up to 50 years
-     * 
+     * - Weeks 1-4 (first month)
+     * - Months 1-12 (first year)
+     * - Every 6 months up to 5 years
+     * - Years 1-10
+     *
+     * Milestones that land on the same date are collapsed to the most
+     * meaningful label (year > 6 months > month > week).
+     *
      * @param startDateMillis The start date in epoch milliseconds
      * @return List of all calculated milestones, sorted by date
      */
     fun calculateMilestones(startDateMillis: Long): List<Milestone> {
         val allMilestones = mutableListOf<Milestone>()
-        
-        // Calculate milestones for each type
-        allMilestones.addAll(MilestoneType.MONTH.getMultiples(startDateMillis, 1))
-        allMilestones.addAll(MilestoneType.SIX_MONTHS.getMultiples(startDateMillis, 100))
-        
-        // Sort by date
-        return allMilestones.sortedBy { it.dateMillis }
+
+        allMilestones.addAll(MilestoneType.WEEK.getMultiples(startDateMillis, 4))
+        allMilestones.addAll(MilestoneType.MONTH.getMultiples(startDateMillis, 12))
+        allMilestones.addAll(MilestoneType.SIX_MONTHS.getMultiples(startDateMillis, 10))
+        allMilestones.addAll(MilestoneType.YEAR.getMultiples(startDateMillis, 10))
+
+        return allMilestones
+            .groupBy { it.dateMillis }
+            .mapNotNull { (_, sameDate) ->
+                sameDate.maxByOrNull { priority(it.type) }
+            }
+            .sortedBy { it.dateMillis }
+    }
+
+    private fun priority(type: MilestoneType): Int = when (type) {
+        MilestoneType.WEEK -> 1
+        MilestoneType.MONTH -> 2
+        MilestoneType.SIX_MONTHS -> 3
+        MilestoneType.YEAR -> 4
     }
     
     /**
      * Gets relevant milestones for display: 1 past and up to 3 upcoming.
-     * 
+     *
+     * Comparison is done by calendar date, so a milestone that falls today is
+     * still shown as upcoming instead of disappearing after midnight.
+     *
      * @param startDateMillis The start date in epoch milliseconds
      * @param currentTimeMillis The current time in epoch milliseconds (defaults to now)
      * @return MilestoneWindow containing the last past milestone and upcoming milestones
@@ -104,9 +124,14 @@ object MilestoneCalculator {
         currentTimeMillis: Long = System.currentTimeMillis()
     ): MilestoneWindow {
         val allMilestones = calculateMilestones(startDateMillis)
-        
-        val pastMilestones = allMilestones.filter { it.dateMillis < currentTimeMillis }
-        val futureMilestones = allMilestones.filter { it.dateMillis >= currentTimeMillis }
+        val today = DateUtils.epochMillisToLocalDate(currentTimeMillis)
+
+        val pastMilestones = allMilestones.filter {
+            DateUtils.epochMillisToLocalDate(it.dateMillis) < today
+        }
+        val futureMilestones = allMilestones.filter {
+            DateUtils.epochMillisToLocalDate(it.dateMillis) >= today
+        }
         
         return MilestoneWindow(
             lastPast = pastMilestones.lastOrNull(),
